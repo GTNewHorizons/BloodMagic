@@ -667,7 +667,11 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
 
         currenttip.add(
                 StatCollector.translateToLocal("tooltip.waila." + (tag.getBoolean("active") ? "active" : "notActive")));
-        if (tag.hasKey("currentRitual")) {
+        if (tag.hasKey("currentRitualId")) {
+            currenttip.add(
+                    StatCollector.translateToLocal("tooltip.waila.ritualString")
+                            + Rituals.getLocalizedNameOfRitual(tag.getString("currentRitualId")));
+        } else if (tag.hasKey("currentRitual")) {
             currenttip
                     .add(StatCollector.translateToLocal("tooltip.waila.ritualString") + tag.getString("currentRitual"));
         }
@@ -681,6 +685,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
             tag.setString("owner", getOwner());
         }
         if (!getCurrentRitual().isEmpty()) {
+            tag.setString("currentRitualId", getCurrentRitual());
             tag.setString("currentRitual", Rituals.getNameOfRitual(getCurrentRitual()));
         }
         tag.setBoolean("active", isActive);
