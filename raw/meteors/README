@@ -24,9 +24,10 @@ If you don't know how to read/write JSON, look at the default files as a referen
 
 The most complicated and most important thing to define for your meteor: the main blocks it places.
 
-These two formats (which can be mixed and matched in the same "ores" property) may be used to specify a Meteor Component (a block, its associated weight, and any required reagents):
+These three formats (which can be mixed and matched in the same "ores" property) may be used to specify a Meteor Component (a block, its associated weight, and any required reagents):
   modId:itemName:meta:weight(:reagent1, reagent2, ... optional) - Note: specifying meta is REQUIRED, even if 0
   OREDICT:oreDictName:weight(:reagent1, reagent2, ... optional) - Note: OREDICT: at the front stays the same, only replace oreDictName
+  ML:material:shape(:reagent1, reagent2, ... optional)          - Note: ML: at the front stays the same, for a MaterialLib block
 
 For example, the following "ores" property will place iron and gold ore in a 2:1 ratio. It will also add end stone when either sanctus OR magicales is provided (resulting in a ratio of 2 iron : 1 gold : 1 end stone):
 "ores": [
@@ -98,12 +99,13 @@ The default value for that config is 1,000,000 LP.
 
 Remember that Mark of the Falling Tower takes 100k LP to activate by default. Keep in mind that players can activate the ritual and leave the sacrifice of the Focus Item until after more LP has been added to their Soul Networks.
 ----------------------------------------
-"focusItem": String in format "modId:name(:meta optional)"
+"focusItem": String in format "modId:name(:meta optional)" OR "ML:material:shape"
 
 The Focus Item is the block/item sacrificed to summon the meteor. Avoid configuring multiple meteors to use the same item, because only one will actually be able to be summoned in-game.
 Having different focus items with the same ID but different metadata works fine, such as having multiple meteors summoned with different colors of wool.
 Specifying Focus Items based on NBT is not currently possible.
 Specifying Focus Items based on oredicts is not currently possible.
+Using ML: format requires MaterialLib.
 
 As an example, a meteor with this value for "focusItem" will require a birch log:
 "focusItem": "minecraft:log:2"
