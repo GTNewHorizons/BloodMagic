@@ -27,7 +27,7 @@ public class MeteorRegistry {
     private static int materialLibResolved;
     private static int materialLibInvalid;
 
-    /// The stack a `ml:<Material>:<shape>` entry names, or null when MaterialLib is absent or the entry resolves to
+    /// The stack an `ML:<Material>:<shape>` entry names, or null when MaterialLib is absent or the entry resolves to
     /// nothing. Counts the outcome into the tally [#logMaterialLibTally] reports.
     static ItemStack resolveMaterialLibStack(String materialName, String shapeToken) {
         ItemStack stack = Loader.isModLoaded("materiallib") ? MaterialLibStacks.getStack(materialName, shapeToken)
@@ -40,7 +40,7 @@ public class MeteorRegistry {
         return stack;
     }
 
-    /// Logs the `ml:` entry tally and clears it. Call once every config that can carry such entries is loaded.
+    /// Logs the `ML:` entry tally and clears it. Call once every config that can carry such entries is loaded.
     public static void logMaterialLibTally() {
         if (materialLibResolved + materialLibInvalid > 0) {
             AlchemicalWizardry.logger

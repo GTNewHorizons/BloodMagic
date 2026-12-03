@@ -27,7 +27,7 @@ public class MeteorComponent {
     public static void setDefaultMeteorBlock() {
         String string = AlchemicalWizardry.defaultMeteorBlock;
         String[] split = string.split(":");
-        if (split.length == 3 && split[0].equals("ml")) {
+        if (split.length == 3 && split[0].equalsIgnoreCase("ml")) {
             defaultMeteorBlock = new MeteorComponent(split[1], split[2]);
             return;
         }
@@ -82,9 +82,9 @@ public class MeteorComponent {
     // modId:itemName:meta:weight(:reagent1, reagent2, ... optional)
     private static final Pattern itemNamePattern = Pattern.compile("(.*):(.*):(\\d+):(\\d+)(:.*)?");
     // OREDICT:oreDictName:weight(:reagent1, reagent2, ... optional)
-    private static final Pattern oredictPattern = Pattern.compile("OREDICT:(.*):(\\d+)(:.*)?");
+    private static final Pattern oredictPattern = Pattern.compile("(?i)OREDICT:(.*):(\\d+)(:.*)?");
     // ml:material:shape:weight(:reagent1, reagent2, ... optional)
-    private static final Pattern materialLibPattern = Pattern.compile("ml:([^:]+):([^:]+):(\\d+)(:.*)?");
+    private static final Pattern materialLibPattern = Pattern.compile("(?i)ML:([^:]+):([^:]+):(\\d+)(:.*)?");
 
     public static MeteorComponent parseString(String blockName) {
         Matcher matcher = materialLibPattern.matcher(blockName);
@@ -133,7 +133,7 @@ public class MeteorComponent {
         }
         AlchemicalWizardry.logger.warn("Unable to add Meteor Component \"{}\"", blockName);
         AlchemicalWizardry.logger.warn(
-                "Valid formats are \"modId:itemName:meta:weight(:reagent1, reagent2, ... optional)\", \"OREDICT:oreDictName:weight(:reagent1, reagent2, ... optional)\" and \"ml:material:shape:weight(:reagent1, reagent2, ... optional)\".");
+                "Valid formats are \"modId:itemName:meta:weight(:reagent1, reagent2, ... optional)\", \"OREDICT:oreDictName:weight(:reagent1, reagent2, ... optional)\" and \"ML:material:shape:weight(:reagent1, reagent2, ... optional)\".");
         return null;
     }
 
@@ -154,7 +154,7 @@ public class MeteorComponent {
             itemStack = MeteorRegistry.resolveMaterialLibStack(materialName, shapeToken);
             if (itemStack == null || !(itemStack.getItem() instanceof ItemBlock)) {
                 AlchemicalWizardry.logger.warn(
-                        "Unable to use \"ml:{}:{}\" as the default meteor block, falling back to stone.",
+                        "Unable to use \"ML:{}:{}\" as the default meteor block, falling back to stone.",
                         materialName,
                         shapeToken);
                 itemStack = new ItemStack(Blocks.stone);
