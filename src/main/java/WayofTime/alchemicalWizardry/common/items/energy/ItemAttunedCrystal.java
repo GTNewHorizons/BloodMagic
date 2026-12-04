@@ -12,7 +12,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
-import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -130,42 +129,40 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
 
     @Override
     public ItemStack onItemRightClick(ItemStack itemStack, World world, EntityPlayer player) {
-        if (world.isRemote) {
-            return itemStack;
-        }
-
-        // Sneak wipes the source first, then the reagent — regardless of where the cursor points.
-        if (player.isSneaking()) {
-            if (this.getHasSavedCoordinates(itemStack)) {
-                this.setHasSavedCoordinates(itemStack, false);
-                player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.clearing"));
-            } else if (this.getReagent(itemStack) != null) {
-                this.clearReagent(itemStack);
-                player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.reagentcleared"));
-            }
-            return itemStack;
-        }
-
-        MovingObjectPosition movingobjectposition = this.getMovingObjectPositionFromPlayer(world, player, false);
-        if (movingobjectposition == null
-                || movingobjectposition.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
-            return itemStack;
-        }
-
-        int x = movingobjectposition.blockX;
-        int y = movingobjectposition.blockY;
-        int z = movingobjectposition.blockZ;
-
-        TileEntity tile = world.getTileEntity(x, y, z);
-        if (!(tile instanceof IReagentHandler relay)) {
+        if (world.isRemote || !player.isSneaking()) {
             return itemStack;
         }
 
         if (this.getHasSavedCoordinates(itemStack)) {
+            this.setHasSavedCoordinates(itemStack, false);
+            player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.clearing"));
+        } else if (this.getReagent(itemStack) != null) {
+            this.clearReagent(itemStack);
+            player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.reagentcleared"));
+        }
+        return itemStack;
+    }
+
+    @Override
+    public boolean onItemUse(ItemStack itemStack, EntityPlayer player, World world, int x, int y, int z, int side,
+            float hitX, float hitY, float hitZ) {
+        if (player.isSneaking() || !(world.getTileEntity(x, y, z) instanceof IReagentHandler relay)) {
+            return false;
+        }
+
+        if (!world.isRemote) {
+            handleBlockClick(itemStack, player, world, x, y, z, relay);
+        }
+        return true;
+    }
+
+    private void handleBlockClick(ItemStack itemStack, EntityPlayer player, World world, int x, int y, int z,
+            IReagentHandler relay) {
+        if (this.getHasSavedCoordinates(itemStack)) {
             Int3 coords = this.getCoordinates(itemStack);
             int dimension = this.getDimension(itemStack);
             if (coords == null) {
-                return itemStack;
+                return;
             }
 
             // Re-clicking the saved source cycles its reagents, never tries to self-link.
@@ -174,7 +171,7 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
                 if (reagentList.size() <= 1) {
                     player.addChatComponentMessage(
                             new ChatComponentTranslation("message.attunedcrystal.error.cannotlinktoself"));
-                    return itemStack;
+                    return;
                 }
 
                 Reagent pastReagent = this.getReagent(itemStack);
@@ -183,14 +180,14 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
                         ? reagentList.getFirst()
                         : reagentList.get(reagentLocation + 1);
                 this.setReagentWithNotification(itemStack, next, player);
-                return itemStack;
+                return;
             }
 
             if (dimension != world.provider.dimensionId || Math.abs(coords.x() - x) > maxDistance
                     || Math.abs(coords.y() - y) > maxDistance
                     || Math.abs(coords.z() - z) > maxDistance) {
                 player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.error.toofar"));
-                return itemStack;
+                return;
             }
 
             TileEntity pastTile = world.getTileEntity(coords.x(), coords.y(), coords.z());
@@ -198,13 +195,13 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
                 // Saved source is gone — clear it so the player can start over without a manual reset.
                 this.setHasSavedCoordinates(itemStack, false);
                 player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.error.cannotfind"));
-                return itemStack;
+                return;
             }
 
             Reagent reagent = this.getReagent(itemStack);
             if (reagent == null) {
                 player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.error.noreagent"));
-                return itemStack;
+                return;
             }
 
             if (pastRelay.hasReagentDestination(reagent, x, y, z)) {
@@ -222,20 +219,20 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
                         new ChatComponentTranslation("message.attunedcrystal.error.noconnections"));
             }
             world.markBlockForUpdate(coords.x(), coords.y(), coords.z());
-            return itemStack;
+            return;
         }
 
         // No saved source — this click saves one and (when useful) copies its reagent.
-        if (tile instanceof TEReagentConduit conduit && conduit.getTotalConnections() >= conduit.maxConnextions) {
+        if (relay instanceof TEReagentConduit conduit && conduit.getTotalConnections() >= conduit.maxConnextions) {
             player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.error.sourcefull"));
-            return itemStack;
+            return;
         }
 
         List<Reagent> reagentList = collectReagents(relay);
         Reagent currentReagent = this.getReagent(itemStack);
         if (reagentList.isEmpty() && currentReagent == null) {
             player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.error.nothingtocopy"));
-            return itemStack;
+            return;
         }
 
         // Keep the crystal's existing reagent if the source has it (or if the source is empty);
@@ -247,8 +244,6 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator {
         this.setDimension(itemStack, world.provider.dimensionId);
         this.setCoordinates(itemStack, new Int3(x, y, z));
         player.addChatComponentMessage(new ChatComponentTranslation("message.attunedcrystal.linking", x, y, z));
-
-        return itemStack;
     }
 
     private static List<Reagent> collectReagents(IReagentHandler relay) {

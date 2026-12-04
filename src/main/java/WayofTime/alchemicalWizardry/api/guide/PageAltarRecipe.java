@@ -68,7 +68,7 @@ public class PageAltarRecipe extends PageBase {
         if (output.getItem() == Item.getItemFromBlock(Blocks.fire)) {
             guiBase.drawCenteredString(
                     fontRenderer,
-                    StatCollector.translateToLocal("text.furnace.error"),
+                    StatCollector.translateToLocal("text.recipe.altar.missingOutput"),
                     guiLeft + guiBase.xSize / 2,
                     guiTop + 4 * guiBase.ySize / 6,
                     0xED073D);
