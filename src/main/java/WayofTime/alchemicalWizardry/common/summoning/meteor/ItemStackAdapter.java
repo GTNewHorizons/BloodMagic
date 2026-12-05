@@ -18,9 +18,23 @@ class ItemStackAdapter extends TypeAdapter<ItemStack> {
         String str = reader.nextString();
         String[] input = str.split(":");
         if (input.length < 2) {
-            AlchemicalWizardry.logger
-                    .warn("Unable to read item stack \"{}\". Valid format is \"modid:name(:meta optional)\"", str);
+            AlchemicalWizardry.logger.warn(
+                    "Unable to read item stack \"{}\". Valid item stack format is \"modid:name(:meta optional)\"",
+                    str);
             return null;
+        }
+        if (input[0].equalsIgnoreCase("ml")) {
+            if (input.length != 3) {
+                AlchemicalWizardry.logger.warn(
+                        "Unable to read item stack \"{}\". Valid MaterialLib format is \"ML:material:shape\"",
+                        str);
+                return null;
+            }
+            ItemStack resolved = MeteorRegistry.resolveMaterialLibStack(input[1], input[2]);
+            if (resolved == null) {
+                AlchemicalWizardry.logger.warn("Unable to find item stack \"{}\".", str);
+            }
+            return resolved;
         }
         ItemStack itemStack = GameRegistry.findItemStack(input[0], input[1], 1);
         if (itemStack == null) {
