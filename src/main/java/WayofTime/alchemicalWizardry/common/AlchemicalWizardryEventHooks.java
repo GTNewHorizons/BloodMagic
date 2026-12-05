@@ -17,6 +17,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.S1DPacketEntityEffect;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
@@ -34,6 +35,7 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.BloodMagicConfiguration;
@@ -388,9 +390,20 @@ public class AlchemicalWizardryEventHooks {
     }
 
     @SubscribeEvent
+    public void onPlayerCloneEvent(Clone event) {
+        if (AlchemicalWizardry.respawnWithDebuff && event.wasDeath) {
+            event.entityPlayer
+                    .addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionSoulFray.id, 20 * 60 * 5, 0));
+        }
+    }
+
+    @SubscribeEvent
     public void onPlayerRespawnEvent(PlayerRespawnEvent event) {
-        if (AlchemicalWizardry.respawnWithDebuff && event.player != null) {
-            event.player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionSoulFray.id, 20 * 60 * 5, 0));
+        if (event.player.isPotionActive(AlchemicalWizardry.customPotionSoulFray.id)) {
+            ((EntityPlayerMP) event.player).playerNetServerHandler.sendPacket(
+                    new S1DPacketEntityEffect(
+                            event.player.getEntityId(),
+                            event.player.getActivePotionEffect(AlchemicalWizardry.customPotionSoulFray)));
         }
     }
 
