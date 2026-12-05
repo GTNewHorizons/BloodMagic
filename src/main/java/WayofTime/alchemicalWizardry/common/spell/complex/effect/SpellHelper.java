@@ -762,10 +762,22 @@ public class SpellHelper {
             return;
         }
 
-        player.mcServer.getConfigurationManager().transferPlayerToDimension(
-                player,
-                newWorldServer.provider.dimensionId,
-                new BMTeleporter(newWorldServer, x, y, z));
+        // teleporting out of the end doesn't run necessary functions to place the player in the other dimensions.
+        // checking to see if the player is teleporting from the end and running them manually
+        // TODO: see if there is a more elegant way to do this, maybe a mixin to fix at the MC level
+        int oldDimension = player.dimension;
+        BMTeleporter teleporter = new BMTeleporter(newWorldServer, x, y, z);
+
+        player.mcServer.getConfigurationManager()
+                .transferPlayerToDimension(player, newWorldServer.provider.dimensionId, teleporter);
+
+        if (oldDimension == 1 && player.isEntityAlive()) {
+            teleporter.placeInPortal(player, player.posX, player.posY, player.posZ, player.rotationYaw);
+            newWorldServer.spawnEntityInWorld(player);
+            newWorldServer.updateEntityWithOptionalForce(player, false);
+            newWorldServer.getPlayerManager().updatePlayerPertinentChunks(player);
+            player.playerNetServerHandler.setPlayerLocation(x, y, z, player.rotationYaw, player.rotationPitch);
+        }
 
         player.timeUntilPortal = 20;
         player.playerNetServerHandler.sendPacket(
