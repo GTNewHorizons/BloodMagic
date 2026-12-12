@@ -55,6 +55,7 @@ tile.alchemicCalcinator.name=Алхимический кальцинатор
 tile.crystalBelljar.name=Кристальный стеклянный колпак
 tile.blockReagentConduit.name=Алхимическое реле
 tile.lifeEssenceFluidBlock.name=Жизненная эссенция
+fluid.LifeEssence=Жизненная эссенция
 tile.crystalBlock.fullCrystal.name=Кристальное скопление
 tile.crystalBlock.crystalBrick.name=Кирпич кристального скопления
 tile.demonPortal.name=Демонический портал
@@ -246,6 +247,7 @@ bm.string.crafting.orb.shapeless=Бесформенное создание ша�
 text.recipe.altar=Кровавый алтарь
 text.recipe.altar.tier=Уровень: %s
 text.recipe.altar.bloodRequired=LP: %s
+text.recipe.altar.missingOutput=Нет результата рецепта
 text.recipe.shapedOrb=Форменный рецепт шара
 text.recipe.alchemicCalcinator.reagent=%s AR
 
