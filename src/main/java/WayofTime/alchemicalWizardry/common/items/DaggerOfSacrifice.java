@@ -175,4 +175,10 @@ public class DaggerOfSacrifice extends Item {
 
         return null;
     }
+
+    @Deprecated
+    // Required to prevent Arcane Arteries from crashing. Do not use or remove.
+    public void setEnergyUsed(int energy) {
+        // No op
+    }
 }
