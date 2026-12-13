@@ -972,17 +972,6 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
 
         final NBTTagCompound altarData = accessor.getNBTData().getCompoundTag("altar");
 
-        if (altarData.hasKey("stored")) {
-            currenttip.add(
-                    StatCollector
-                            .translateToLocalFormatted("tooltip.waila.currentFluid", altarData.getInteger("stored")));
-        } else {
-            currenttip.add(StatCollector.translateToLocal("tooltip.waila.noFluid"));
-        }
-
-        currenttip.add(
-                StatCollector
-                        .translateToLocalFormatted("tooltip.waila.altarCapacity", altarData.getInteger("capacity")));
         currenttip.add(StatCollector.translateToLocalFormatted("tooltip.waila.tier", altarData.getInteger("tier")));
 
         if (altarData.hasKey("progress")) {
@@ -1001,9 +990,6 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
             final World world, int x, int y, int z) {
         NBTTagCompound altarData = new NBTTagCompound();
         altarData.setInteger("tier", this.getTier());
-        altarData.setInteger("capacity", this.getCapacity());
-        final int blood = this.getCurrentBlood();
-        if (blood > 0) altarData.setInteger("stored", blood);
 
         if (this.getStackInSlot(0) != null && progress > 0) {
             altarData.setInteger(
