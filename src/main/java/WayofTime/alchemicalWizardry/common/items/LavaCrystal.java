@@ -13,6 +13,7 @@ import net.minecraftforge.common.DimensionManager;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -76,12 +77,7 @@ public class LavaCrystal extends EnergyItems {
                 return false;
             }
             World world = provider.worldObj;
-            LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-            if (data == null) {
-                data = new LifeEssenceNetwork(ownerName);
-                world.setItemData(ownerName, data);
-            }
+            LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
             if (data.currentEssence >= this.getEnergyUsed()) {
                 return true;

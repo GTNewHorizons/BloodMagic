@@ -112,12 +112,7 @@ public class EnergyItems extends Item implements IBindable {
             }
 
             World world = MinecraftServer.getServer().worldServers[0];
-            LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-            if (data == null) {
-                data = new LifeEssenceNetwork(ownerName);
-                world.setItemData(ownerName, data);
-            }
+            LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
             if (data.currentEssence >= damageToBeDone) {
                 data.currentEssence -= damageToBeDone;
@@ -142,12 +137,7 @@ public class EnergyItems extends Item implements IBindable {
         }
 
         World world = server.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
         return data.currentEssence >= damageToBeDone;
     }
@@ -216,12 +206,7 @@ public class EnergyItems extends Item implements IBindable {
         }
 
         World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
         if (data.currentEssence >= damageToBeDone) {
             data.currentEssence -= damageToBeDone;
@@ -238,12 +223,7 @@ public class EnergyItems extends Item implements IBindable {
         }
 
         World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
         return data.currentEssence;
     }
@@ -255,12 +235,7 @@ public class EnergyItems extends Item implements IBindable {
         }
 
         World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
         data.currentEssence = amount;
         data.markDirty();
@@ -273,12 +248,7 @@ public class EnergyItems extends Item implements IBindable {
         }
 
         World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
 
         if (data.currentEssence >= maximum) {
             return;

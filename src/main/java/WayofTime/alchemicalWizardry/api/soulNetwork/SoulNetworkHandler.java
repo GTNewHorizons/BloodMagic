@@ -10,6 +10,8 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import org.apache.commons.lang3.StringUtils;
+
 import WayofTime.alchemicalWizardry.api.event.AddToNetworkEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemBindEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemDrainInContainerEvent;
@@ -21,6 +23,25 @@ import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 
 public class SoulNetworkHandler {
+
+    /**
+     * Gets the soul network of the given owner, or creates it if it doesn't exist. The owner name is also the name of
+     * the save file, so a name with path characters gets an empty network that isn't saved.
+     */
+    public static LifeEssenceNetwork getNetwork(World world, String ownerName) {
+        if (StringUtils.containsAny(ownerName, "/\\:")) {
+            return new LifeEssenceNetwork(ownerName);
+        }
+
+        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
+
+        if (data == null) {
+            data = new LifeEssenceNetwork(ownerName);
+            world.setItemData(ownerName, data);
+        }
+
+        return data;
+    }
 
     public static boolean syphonFromNetworkWhileInContainer(ItemStack ist, int damageToBeDone) {
         String ownerName = "";
@@ -48,12 +69,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         return data.maxOrb;
     }
@@ -65,12 +81,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         return data.maxEssence;
     }
@@ -87,12 +98,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         data.maxOrb = Math.max(maxOrb, data.maxOrb);
         data.markDirty();
@@ -105,12 +111,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         data.maxEssence = Math.max(maxEssence, data.maxEssence);
         data.markDirty();
@@ -148,12 +149,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         if (data.currentEssence >= damageToBeDone) {
             data.currentEssence -= damageToBeDone;
@@ -242,12 +238,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         return data.currentEssence >= damageToBeDone;
     }
@@ -259,12 +250,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         return data.currentEssence;
     }
@@ -276,12 +262,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, ownerName);
 
         data.currentEssence = essence;
         data.markDirty();
@@ -305,12 +286,7 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, event.ownerNetwork);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(event.ownerNetwork);
-            world.setItemData(event.ownerNetwork, data);
-        }
+        LifeEssenceNetwork data = getNetwork(world, event.ownerNetwork);
 
         int currEss = data.currentEssence;
 
@@ -321,6 +297,7 @@ public class SoulNetworkHandler {
         int newEss = (int) Math.min(Integer.MAX_VALUE, Math.min(event.maximum, (long) currEss + event.addedAmount));
         if (event.getResult() != Event.Result.DENY) {
             data.currentEssence = newEss;
+            data.markDirty();
         }
 
         return newEss - currEss;
