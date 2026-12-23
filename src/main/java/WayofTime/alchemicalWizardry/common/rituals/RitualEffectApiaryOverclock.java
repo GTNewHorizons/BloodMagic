@@ -13,6 +13,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectApiaryOverclock extends RitualEffect {
@@ -21,12 +22,7 @@ public class RitualEffectApiaryOverclock extends RitualEffect {
     public void performEffect(IMasterRitualStone ritualStone) {
         String owner = ritualStone.getOwner();
         World worldSave = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) worldSave.loadItemData(LifeEssenceNetwork.class, owner);
-
-        if (data == null) {
-            data = new LifeEssenceNetwork(owner);
-            worldSave.setItemData(owner, data);
-        }
+        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(worldSave, owner);
 
         int currentEssence = data.currentEssence;
         World world = ritualStone.getWorld();
