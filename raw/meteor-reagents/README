@@ -37,6 +37,7 @@ Only has an effect on meteors that have a fillerChance above zero (set directly 
 The same format as the "ores" and "filler" properties of meteors must be used:
   modId:itemName:meta:weight(:reagent1, reagent2, ... optional)
   OREDICT:oreDictName:weight(:reagent1, reagent2, ... optional)
+  ML:material:shape(:reagent1, reagent2, ... optional)
 
 For best results when players combine reagents, try to ensure that every reagent filler array you define (across every reagent) has the same total weight. Default configs use a total of 180 because it is highly composite, but any number may be used.
 
