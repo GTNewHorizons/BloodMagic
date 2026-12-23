@@ -41,4 +41,7 @@ dependencies {
     compileOnly("curse.maven:guide-api-228832:2287185") {transitive = false }
     compileOnly("curse.maven:endlessids-665730:7585931") {transitive = false }
     compileOnly("com.github.GTNewHorizons:StructureLib:1.4.45:dev")
+    compileOnly("com.github.GTNewHorizons:Dashboard:1.0.34:api")
+
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Dashboard:1.0.34:dev")
 }

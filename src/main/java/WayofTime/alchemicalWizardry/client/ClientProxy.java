@@ -102,6 +102,7 @@ import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 
 public class ClientProxy extends CommonProxy {
 
@@ -251,5 +252,9 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(ob);
         MinecraftForge.EVENT_BUS.register(ob);
         MinecraftForge.EVENT_BUS.register(new ScrollHelper());
+
+        if (Loader.isModLoaded("dashboard")) {
+            DashboardTags.register();
+        }
     }
 }

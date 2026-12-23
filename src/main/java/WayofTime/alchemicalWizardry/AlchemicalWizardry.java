@@ -302,7 +302,8 @@ import thaumcraft.api.aspects.AspectList;
         modid = "AWWayofTime",
         name = "AlchemicalWizardry",
         version = Tags.VERSION,
-        dependencies = "after:CodeChickenLib@[1.1.5.7,);" + "after:NotEnoughItems@[2.3.20-GTNH,)",
+        dependencies = "after:CodeChickenLib@[1.1.5.7,);" + "after:NotEnoughItems@[2.3.20-GTNH,);"
+                + "after:dashboard@[1.0.34,)",
         guiFactory = "WayofTime.alchemicalWizardry.client.gui.ConfigGuiFactory")
 public class AlchemicalWizardry {
 
