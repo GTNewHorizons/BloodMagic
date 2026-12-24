@@ -24,7 +24,7 @@ public class MeleeEnvironmentalWind extends MeleeSpellCenteredWorldEffect {
         List<Entity> entities = SpellHelper.getEntitiesInRange(world, posX, posY, posZ, radius, radius);
 
         for (Entity entity : entities) {
-            if (entity instanceof EntityItem) {
+            if (entity instanceof EntityItem && !entity.isDead) {
                 ((EntityItem) entity).delayBeforeCanPickup = 0;
                 entity.onCollideWithPlayer(player);
             }
