@@ -27,7 +27,7 @@ public class ToolEnvironmentalWind extends OnBreakBlockEffect {
                 .getItemsInRange(world, x + 0.5f, y + 0.5f, z + 0.5f, vertRange, vertRange);
 
         for (EntityItem entity : itemList) {
-            if (!world.isRemote) {
+            if (!world.isRemote && !entity.isDead) {
                 entity.delayBeforeCanPickup = 0;
                 entity.onCollideWithPlayer(player);
             }

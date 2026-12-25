@@ -43,6 +43,10 @@ public class RitualEffectUnbinding extends RitualEffect {
         boolean drain = false;
 
         for (EntityItem item : list) {
+            if (item.isDead) {
+                continue;
+            }
+
             final int sanctusDrain = 1000;
             ItemStack itemStack = item.getEntityItem();
 

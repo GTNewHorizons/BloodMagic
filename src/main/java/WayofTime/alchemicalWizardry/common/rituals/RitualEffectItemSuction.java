@@ -54,6 +54,9 @@ public class RitualEffectItemSuction extends RitualEffect {
 
         if (itemDropList != null) {
             for (EntityItem itemEntity : itemDropList) {
+                if (itemEntity.isDead) {
+                    continue;
+                }
                 hasReductus = hasReductus
                         && this.canDrainReagent(ritualStone, ReagentRegistry.reductusReagent, reductusDrain, false);
                 if (hasReductus && itemEntity.age < timeDelayMin) {
