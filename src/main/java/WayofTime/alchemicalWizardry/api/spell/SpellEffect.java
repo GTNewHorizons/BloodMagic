@@ -2,8 +2,6 @@ package WayofTime.alchemicalWizardry.api.spell;
 
 import net.minecraft.nbt.NBTTagCompound;
 
-import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-
 /**
  * New wrapper class to enclose the ComplexSpellEffect
  */
@@ -86,6 +84,7 @@ public class SpellEffect {
     public NBTTagCompound getTag() {
         NBTTagCompound tag = new NBTTagCompound();
 
+        // No longer read, kept so older versions can still load the effect
         tag.setString("Class", this.getClass().getName());
         tag.setString("type", SpellEffectRegistry.getKeyForType(type));
         tag.setString("modifier", SpellEffectRegistry.getKeyForModifier(modifier));
@@ -97,26 +96,14 @@ public class SpellEffect {
     }
 
     public static SpellEffect getEffectFromTag(NBTTagCompound tag) {
-        try {
-            Class<?> clazz = Class.forName(tag.getString("Class"));
-            try {
-                Object obj = clazz.newInstance();
-                if (obj instanceof SpellEffect eff) {
-                    eff.type = SpellEffectRegistry.getTypeForKey(tag.getString("type"));
-                    eff.modifier = SpellEffectRegistry.getModifierForKey(tag.getString("modifier"));
-                    eff.powerEnhancement = tag.getInteger("power");
-                    eff.costEnhancement = tag.getInteger("cost");
-                    eff.potencyEnhancement = tag.getInteger("potency");
+        SpellEffect eff = new SpellEffect(
+                SpellEffectRegistry.getTypeForKey(tag.getString("type")),
+                SpellEffectRegistry.getModifierForKey(tag.getString("modifier")));
+        eff.powerEnhancement = tag.getInteger("power");
+        eff.costEnhancement = tag.getInteger("cost");
+        eff.potencyEnhancement = tag.getInteger("potency");
 
-                    return eff;
-                }
-            } catch (InstantiationException | IllegalAccessException e) {
-                AlchemicalWizardry.logger.error(e);
-            }
-        } catch (ClassNotFoundException e) {
-            AlchemicalWizardry.logger.error(e);
-        }
-        return null;
+        return eff;
     }
 
     public int getPowerEnhancements() {
