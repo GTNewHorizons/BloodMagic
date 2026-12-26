@@ -38,6 +38,10 @@ public class RitualEffectBinding extends RitualEffect {
             List<EntityItem> list = world.getEntitiesWithinAABB(EntityItem.class, axisalignedbb);
 
             for (EntityItem item : list) {
+                if (item.isDead) {
+                    continue;
+                }
+
                 ItemStack itemStack = item.getEntityItem();
 
                 if (itemStack == null) {
