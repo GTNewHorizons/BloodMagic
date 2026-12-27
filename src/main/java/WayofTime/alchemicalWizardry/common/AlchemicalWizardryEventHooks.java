@@ -472,7 +472,8 @@ public class AlchemicalWizardryEventHooks {
                 NewPacketHandler.INSTANCE.sendTo(
                         NewPacketHandler.getLPPacket(
                                 SoulNetworkHandler.getCurrentEssence(ownerName),
-                                SoulNetworkHandler.getMaxEssence(ownerName)),
+                                SoulNetworkHandler.getMaxEssence(ownerName),
+                                APISpellHelper.getCurrentIncense(player)),
                         player);
             }
         }
