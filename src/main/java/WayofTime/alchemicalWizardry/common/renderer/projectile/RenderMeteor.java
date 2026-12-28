@@ -29,7 +29,7 @@ public class RenderMeteor extends Render {
                 1.0F,
                 0.0F,
                 0.0f);
-        model.render(entity, 0, (float) d0, (float) d1, (float) d2, f, f1);
+        model.render(entity, 0, (float) d0, (float) d1, (float) d2, f, 0.25F);
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
         GL11.glPopMatrix();
     }

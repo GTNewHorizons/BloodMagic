@@ -20,11 +20,13 @@ public class EntityMeteor extends EnergyBlastProjectile {
 
     public EntityMeteor(World world) {
         super(world);
+        this.renderDistanceWeight = 10.0D;
         this.meteorID = 0;
     }
 
     public EntityMeteor(World world, double x, double y, double z, int meteorID) {
         super(world, x, y, z);
+        this.renderDistanceWeight = 10.0D;
         this.meteorID = meteorID;
     }
 
