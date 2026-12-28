@@ -110,13 +110,13 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
                         .expand(range, verticalRange, range));
 
         for (EntityItem entityItem : entities) {
-            if (entityItem != null && !world.isRemote) {
+            if (entityItem != null && !entityItem.isDead && !world.isRemote) {
                 entityItem.onCollideWithPlayer(player);
             }
         }
 
         for (EntityXPOrb xpOrb : xpOrbs) {
-            if (xpOrb != null && !world.isRemote) {
+            if (xpOrb != null && !xpOrb.isDead && !world.isRemote) {
                 xpOrb.onCollideWithPlayer(player);
             }
         }
@@ -146,13 +146,13 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
                         .expand(range, verticalRange, range));
 
         for (EntityItem entity : entities) {
-            if (entity != null && !world.isRemote) {
+            if (entity != null && !entity.isDead && !world.isRemote) {
                 entity.onCollideWithPlayer(player);
             }
         }
 
         for (EntityXPOrb xpOrb : xpOrbs) {
-            if (xpOrb != null && !world.isRemote) {
+            if (xpOrb != null && !xpOrb.isDead && !world.isRemote) {
                 xpOrb.onCollideWithPlayer(player);
             }
         }

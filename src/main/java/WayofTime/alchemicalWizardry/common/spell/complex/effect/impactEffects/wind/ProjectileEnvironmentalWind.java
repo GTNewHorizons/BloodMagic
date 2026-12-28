@@ -36,7 +36,7 @@ public class ProjectileEnvironmentalWind extends ProjectileUpdateEffect {
                         vertRange);
                 if (entitylist != null) {
                     for (Entity entity : entitylist) {
-                        if (entity instanceof EntityItem) {
+                        if (entity instanceof EntityItem && !entity.isDead) {
                             ((EntityItem) entity).delayBeforeCanPickup = 0;
                             entity.onCollideWithPlayer((EntityPlayer) shooter);
                         }

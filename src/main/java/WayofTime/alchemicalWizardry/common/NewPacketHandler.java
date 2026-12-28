@@ -243,6 +243,7 @@ public enum NewPacketHandler {
 
             APISpellHelper.setPlayerLPTag(player, msg.currentLP);
             APISpellHelper.setPlayerMaxLPTag(player, msg.maxLP);
+            APISpellHelper.setCurrentIncense(player, msg.currentIncense);
         }
     }
 
@@ -422,6 +423,7 @@ public enum NewPacketHandler {
 
         int currentLP;
         int maxLP;
+        float currentIncense;
     }
 
     public static class CurrentReagentBarMessage extends BMMessage {
@@ -618,6 +620,7 @@ public enum NewPacketHandler {
                     CurrentLPMessage m = (CurrentLPMessage) msg;
                     target.writeInt(m.currentLP);
                     target.writeInt(m.maxLP);
+                    target.writeFloat(m.currentIncense);
                 }
                 case 12 -> {
                     CurrentReagentBarMessage m = (CurrentReagentBarMessage) msg;
@@ -799,6 +802,7 @@ public enum NewPacketHandler {
                     CurrentLPMessage m = (CurrentLPMessage) msg;
                     m.currentLP = dat.readInt();
                     m.maxLP = dat.readInt();
+                    m.currentIncense = dat.readFloat();
                 }
                 case 12 -> {
                     CurrentReagentBarMessage m = (CurrentReagentBarMessage) msg;
@@ -958,11 +962,12 @@ public enum NewPacketHandler {
         return INSTANCE.channels.get(Side.SERVER).generatePacketFrom(msg);
     }
 
-    public static Packet getLPPacket(int curLP, int maxLP) {
+    public static Packet getLPPacket(int curLP, int maxLP, float curIncense) {
         CurrentLPMessage msg = new CurrentLPMessage();
         msg.index = 11;
         msg.currentLP = curLP;
         msg.maxLP = maxLP;
+        msg.currentIncense = curIncense;
 
         return INSTANCE.channels.get(Side.SERVER).generatePacketFrom(msg);
     }
