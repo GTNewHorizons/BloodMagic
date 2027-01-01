@@ -41,7 +41,8 @@ public class RitualEffectSummonMeteor extends RitualEffect {
         if (entities == null) return;
 
         for (EntityItem entityItem : entities) {
-            if (entityItem == null || !MeteorRegistry.isValidMeteorFocusItem(entityItem.getEntityItem())) {
+            if (entityItem == null || entityItem.isDead
+                    || !MeteorRegistry.isValidMeteorFocusItem(entityItem.getEntityItem())) {
                 continue;
             }
             ItemStack stack = entityItem.getEntityItem();
