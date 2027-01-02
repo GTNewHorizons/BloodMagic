@@ -24,7 +24,6 @@ import net.minecraft.world.biome.BiomeGenBase;
 
 import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
-import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
@@ -73,6 +72,9 @@ public abstract class OmegaArmour extends BoundArmour {
     @Override
     public void onArmorTick(World world, EntityPlayer player, ItemStack itemStack) {
         super.onArmorTick(world, player, itemStack);
+        if (!world.isRemote && !IBindable.isOwnerReady(itemStack)) {
+            return;
+        }
 
         if (world.getTotalWorldTime() % 50 == 0) {
             if (this.storeBiomeID()) {
@@ -133,7 +135,7 @@ public abstract class OmegaArmour extends BoundArmour {
         }
         this.setContainedArmourStack(omegaStack, boundStack);
         assert boundStack != null;
-        IBindable.checkAndSetItemOwner(omegaStack, SoulNetworkHandler.getOwnerName(boundStack));
+        IBindable.copyOwner(boundStack, omegaStack);
         this.setItemEnchantability(omegaStack, Math.min(enchantability, 70));
 
         EnchantmentHelper.setEnchantments(new HashMap<>(), omegaStack);

@@ -28,18 +28,23 @@ public class CommandBind extends CommandBase {
     }
 
     public void processCommand(ICommandSender iCommandSender, String[] astring) {
+        if (astring.length != 1) {
+            throw new CommandException("commands.bind.usage");
+        }
         EntityPlayerMP entityplayermp = getCommandSenderAsPlayer(iCommandSender);
         ItemStack item = entityplayermp.getCurrentEquippedItem();
         EntityPlayerMP targetPlayer = getPlayer(iCommandSender, astring[0]);
 
         if (item != null && item.getItem() instanceof IBindable) {
-            if (IBindable.getOwnerName(item).isEmpty()) {
-                IBindable.checkAndSetItemOwner(item, targetPlayer);
+            if (!IBindable.hasOwner(item)) {
+                if (!IBindable.checkAndSetItemOwner(item, targetPlayer)) {
+                    throw new CommandException("commands.bmuuid.unresolved");
+                }
                 func_152373_a(iCommandSender, this, "commands.bind.success");
             } else {
                 throw new CommandException("commands.bind.failed.alreadyBound");
             }
-        } else if (!(item.getItem() instanceof IBindable)) {
+        } else {
             throw new CommandException("commands.bind.failed.notBindable");
         }
     }

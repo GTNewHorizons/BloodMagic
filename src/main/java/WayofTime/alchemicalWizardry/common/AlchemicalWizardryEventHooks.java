@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -45,6 +46,7 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.event.TeleposeEvent;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.achievements.ModAchievements;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.demon.IHoardDemon;
@@ -68,8 +70,8 @@ import vazkii.botania.api.internal.IManaBurst;
 
 public class AlchemicalWizardryEventHooks {
 
-    public static Map<String, Boolean> playerFlightBuff = new HashMap<>();
-    public static List<String> playersWith1Step = new ArrayList<>();
+    public static Map<UUID, Boolean> playerFlightBuff = new HashMap<>();
+    public static List<UUID> playersWith1Step = new ArrayList<>();
 
     public static Map<Integer, List<CoordAndRange>> respawnMap = new HashMap<>();
     public static Map<Integer, List<CoordAndRange>> forceSpawnMap = new HashMap<>();
@@ -468,26 +470,26 @@ public class AlchemicalWizardryEventHooks {
 
         if (entityLiving instanceof EntityPlayerMP player) {
             if (!entityLiving.worldObj.isRemote && entityLiving.worldObj.getTotalWorldTime() % 20 == 0) {
-                String ownerName = SoulNetworkHandler.getUsername(player);
+                UUID ownerUuid = SoulNetworkIdentity.getPlayerUuid(player);
                 NewPacketHandler.INSTANCE.sendTo(
                         NewPacketHandler.getLPPacket(
-                                SoulNetworkHandler.getCurrentEssence(ownerName),
-                                SoulNetworkHandler.getMaxEssence(ownerName),
+                                SoulNetworkHandler.getCurrentEssence(ownerUuid),
+                                SoulNetworkHandler.getMaxEssence(ownerUuid),
                                 APISpellHelper.getCurrentIncense(player)),
                         player);
             }
         }
 
         if (entityLiving instanceof EntityPlayer entityPlayer && entityLiving.worldObj.isRemote) {
-            boolean highStepListed = playersWith1Step.contains(entityPlayer.getDisplayName());
+            boolean highStepListed = playersWith1Step.contains(SoulNetworkIdentity.getPlayerUuid(entityPlayer));
             boolean hasHighStep = entityPlayer.isPotionActive(AlchemicalWizardry.customPotionBoost);
 
             if (hasHighStep && !highStepListed) {
-                playersWith1Step.add(SpellHelper.getUsername(entityPlayer));
+                playersWith1Step.add(SoulNetworkIdentity.getPlayerUuid(entityPlayer));
             }
 
             if (!hasHighStep && highStepListed) {
-                playersWith1Step.remove(SpellHelper.getUsername(entityPlayer));
+                playersWith1Step.remove(SoulNetworkIdentity.getPlayerUuid(entityPlayer));
                 entityPlayer.stepHeight = 0.5F;
             }
         }
@@ -590,20 +592,20 @@ public class AlchemicalWizardryEventHooks {
 
         if (event.entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlight)) {
             if (event.entityLiving instanceof EntityPlayer entityPlayer) {
-                String ownerName = SpellHelper.getUsername(entityPlayer);
-                playerFlightBuff.put(ownerName, true);
+                UUID ownerUuid = SoulNetworkIdentity.getPlayerUuid(entityPlayer);
+                playerFlightBuff.put(ownerUuid, true);
                 entityPlayer.capabilities.allowFlying = true;
             }
         } else {
             if (event.entityLiving instanceof EntityPlayer entityPlayer) {
-                String ownerName = SpellHelper.getUsername(entityPlayer);
+                UUID ownerUuid = SoulNetworkIdentity.getPlayerUuid(entityPlayer);
 
-                if (!playerFlightBuff.containsKey(ownerName)) {
-                    playerFlightBuff.put(ownerName, false);
+                if (!playerFlightBuff.containsKey(ownerUuid)) {
+                    playerFlightBuff.put(ownerUuid, false);
                 }
 
-                if (playerFlightBuff.get(ownerName)) {
-                    playerFlightBuff.put(ownerName, false);
+                if (playerFlightBuff.get(ownerUuid)) {
+                    playerFlightBuff.put(ownerUuid, false);
 
                     if (!entityPlayer.capabilities.isCreativeMode) {
                         entityPlayer.capabilities.allowFlying = false;

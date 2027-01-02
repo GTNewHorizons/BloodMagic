@@ -1,13 +1,12 @@
 package WayofTime.alchemicalWizardry.common.items;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
@@ -15,8 +14,8 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBloodOrb;
-import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -76,13 +75,13 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
                     posY,
                     posZ);
         }
-        NBTTagCompound itemTag = item.getTagCompound();
+        UUID ownerUuid = IBindable.resolveOwnerUuid(item);
 
         if (SpellHelper.isFakePlayer(world, player)) {
             return item;
         }
 
-        if (itemTag == null || itemTag.getString("ownerName").isEmpty()) {
+        if (!SoulNetworkHandler.isNetworkReady(ownerUuid)) {
             return item;
         }
 
@@ -90,11 +89,11 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
             return item;
         }
 
-        if (itemTag.getString("ownerName").equals(SpellHelper.getUsername(player))) {
-            SoulNetworkHandler.setMaxOrbToMax(itemTag.getString("ownerName"), this.orbLevel);
+        if (ownerUuid.equals(SoulNetworkIdentity.getPlayerUuid(player))) {
+            SoulNetworkHandler.setMaxOrbToMax(ownerUuid, this.orbLevel);
         }
 
-        SoulNetworkHandler.addCurrentEssenceToMaximum(itemTag.getString("ownerName"), 200, this.getMaxEssence());
+        SoulNetworkHandler.addCurrentEssenceToMaximum(ownerUuid, 200, this.getMaxEssence());
         EnergyItems.hurtPlayer(player, 200);
         return item;
     }
@@ -188,21 +187,7 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
     // @SideOnly(Side.SERVER)
     @Deprecated
     public int getCurrentEssence(ItemStack item) {
-        if (item == null) {
-            return 0;
-        }
-
-        NBTTagCompound itemTag = item.getTagCompound();
-
-        if (itemTag == null || itemTag.getString("ownerName").isEmpty()) {
-            return 0;
-        }
-
-        String owner = itemTag.getString("ownerName");
-        World worldSave = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(worldSave, owner);
-
-        return data.currentEssence;
+        return item == null ? 0 : SoulNetworkHandler.getCurrentEssence(IBindable.resolveOwnerUuid(item));
     }
 
     @Override

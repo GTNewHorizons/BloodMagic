@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
@@ -34,7 +35,10 @@ public class RitualEffectLava extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -51,7 +55,7 @@ public class RitualEffectLava extends RitualEffect {
             int range = 5;
             List<EntityLivingBase> entityList = SpellHelper
                     .getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
-            EntityPlayer player = SpellHelper.getPlayerForUsername(owner);
+            EntityPlayer player = SoulNetworkHandler.getPlayerForUuid(owner);
 
             for (EntityLivingBase entity : entityList) {
                 if (entity != player

@@ -1,16 +1,17 @@
 package WayofTime.alchemicalWizardry.common.items;
 
+import java.util.UUID;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
-import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class EnergyItems extends Item implements IBindable {
@@ -104,42 +105,17 @@ public class EnergyItems extends Item implements IBindable {
 
     @Deprecated
     public static boolean syphonWhileInContainer(ItemStack ist, int damageToBeDone) {
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = ist.getTagCompound().getString("ownerName");
+        UUID ownerUuid = IBindable.resolveOwnerUuid(ist);
 
-            if (MinecraftServer.getServer() == null) {
-                return false;
-            }
-
-            World world = MinecraftServer.getServer().worldServers[0];
-            LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-            if (data.currentEssence >= damageToBeDone) {
-                data.currentEssence -= damageToBeDone;
-                data.markDirty();
-                return true;
-            }
+        if (damageToBeDone < 0 || !SoulNetworkHandler.isNetworkReady(ownerUuid)) {
+            return false;
         }
 
-        return false;
+        return SoulNetworkHandler.syphonFromNetwork(ownerUuid, damageToBeDone) == damageToBeDone;
     }
 
     public static boolean canSyphonInContainer(ItemStack ist, int damageToBeDone) {
-        if (!(ist.getItem() instanceof IBindable)) {
-            return false;
-        }
-
-        String ownerName = IBindable.getOwnerName(ist);
-        MinecraftServer server = MinecraftServer.getServer();
-
-        if (ownerName.isEmpty() || server == null) {
-            return false;
-        }
-
-        World world = server.worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-        return data.currentEssence >= damageToBeDone;
+        return ist.getItem() instanceof IBindable && SoulNetworkHandler.canSyphonFromOnlyNetwork(ist, damageToBeDone);
     }
 
     public static void hurtPlayer(EntityPlayer user, int energySyphoned) {
@@ -166,6 +142,12 @@ public class EnergyItems extends Item implements IBindable {
     }
 
     public static boolean syphonAndDamageWhileInContainer(ItemStack ist, EntityPlayer player, int damageToBeDone) {
+        if (player.worldObj.isRemote) {
+            return true;
+        }
+        if (damageToBeDone < 0 || !SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(ist))) {
+            return false;
+        }
         if (!syphonWhileInContainer(ist, damageToBeDone)) {
             hurtPlayer(player, damageToBeDone);
         }
@@ -199,62 +181,38 @@ public class EnergyItems extends Item implements IBindable {
 
     @Deprecated
     public static void drainPlayerNetwork(EntityPlayer player, int damageToBeDone) {
-        String ownerName = SpellHelper.getUsername(player);
+        UUID ownerUuid = SoulNetworkIdentity.getPlayerUuid(player);
 
-        if (MinecraftServer.getServer() == null) {
+        if (player.worldObj.isRemote || damageToBeDone < 0 || !SoulNetworkHandler.isNetworkReady(ownerUuid)) {
             return;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-        if (data.currentEssence >= damageToBeDone) {
-            data.currentEssence -= damageToBeDone;
-            data.markDirty();
-        } else {
+        if (SoulNetworkHandler.syphonFromNetwork(ownerUuid, damageToBeDone) != damageToBeDone) {
             hurtPlayer(player, damageToBeDone);
         }
     }
 
     @Deprecated
     public static int getCurrentEssence(String ownerName) {
-        if (MinecraftServer.getServer() == null) {
-            return 0;
-        }
-
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-        return data.currentEssence;
+        return SoulNetworkHandler.getCurrentEssence(ownerName);
     }
 
     @Deprecated
     public static void setCurrentEssence(String ownerName, int amount) {
-        if (MinecraftServer.getServer() == null) {
-            return;
-        }
-
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-        data.currentEssence = amount;
-        data.markDirty();
+        SoulNetworkHandler.setCurrentEssence(ownerName, amount);
     }
 
     @Deprecated
     public static void addEssenceToMaximum(String ownerName, int amount, int maximum) {
-        if (MinecraftServer.getServer() == null) {
+        UUID uuid = SoulNetworkIdentity.resolveNetworkKey(ownerName);
+
+        if (amount < 0 || maximum < 0 || !SoulNetworkHandler.isNetworkReady(uuid)) {
             return;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-        if (data.currentEssence >= maximum) {
-            return;
+        int current = SoulNetworkHandler.getCurrentEssence(uuid);
+        if (current < maximum) {
+            SoulNetworkHandler.setCurrentEssence(uuid, (int) Math.min(maximum, (long) current + amount));
         }
-
-        data.currentEssence = Math.min(maximum, data.currentEssence + amount);
-        data.markDirty();
     }
 }

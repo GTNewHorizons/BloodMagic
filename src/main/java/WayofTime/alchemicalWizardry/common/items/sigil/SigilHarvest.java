@@ -85,6 +85,8 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             int range = 3;
             int verticalRange = 1;
@@ -100,8 +102,6 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
                 }
             }
         }
-
-        checkPassiveDrain(item, world, player);
     }
 
     @Override

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -15,6 +16,7 @@ import net.minecraftforge.common.MinecraftForge;
 import WayofTime.alchemicalWizardry.api.event.RitualRunEvent;
 import WayofTime.alchemicalWizardry.api.event.RitualStopEvent;
 import WayofTime.alchemicalWizardry.api.renderer.MRSRenderer;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 
 public class Rituals {
@@ -206,9 +208,13 @@ public class Rituals {
     }
 
     public static void performEffect(IMasterRitualStone ritualStone, String ritualID) {
-        String ownerName = ritualStone.getOwner();
+        UUID ownerUuid = ritualStone.getOwnerUuid();
 
-        RitualRunEvent event = new RitualRunEvent(ritualStone, ownerName, ritualID);
+        if (!SoulNetworkHandler.isNetworkReady(ownerUuid)) {
+            return;
+        }
+
+        RitualRunEvent event = new RitualRunEvent(ritualStone, ownerUuid, ritualID);
 
         if (MinecraftForge.EVENT_BUS.post(event) || event.getResult() == Event.Result.DENY) {
             return;
@@ -235,7 +241,10 @@ public class Rituals {
 
     public static void onRitualBroken(IMasterRitualStone ritualStone, String ritualID, RitualBreakMethod method) {
         String ownerName = ritualStone.getOwner();
-        RitualStopEvent event = new RitualStopEvent(ritualStone, ownerName, ritualID, method);
+        UUID ownerUuid = ritualStone.getOwnerUuid();
+
+        RitualStopEvent event = ownerUuid != null ? new RitualStopEvent(ritualStone, ownerUuid, ritualID, method)
+                : new RitualStopEvent(ritualStone, ownerName, ritualID, method);
         MinecraftForge.EVENT_BUS.post(event);
 
         if (ritualMap.containsKey(ritualID)) {

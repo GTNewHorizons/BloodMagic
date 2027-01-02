@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.common.entity.mob;
 
+import java.util.UUID;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
@@ -18,9 +20,9 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
 import WayofTime.alchemicalWizardry.ModItems;
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.common.IDemon;
 import WayofTime.alchemicalWizardry.common.items.DemonPlacer;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class EntityDemon extends EntityTameable implements IDemon {
 
@@ -96,8 +98,17 @@ public class EntityDemon extends EntityTameable implements IDemon {
 
         DemonPlacer.setDemonString(drop, this.getDemonID());
 
-        if ((this.getOwner() instanceof EntityPlayer)) {
-            DemonPlacer.setOwnerName(drop, SpellHelper.getUsername((EntityPlayer) this.getOwner()));
+        if (!this.func_152113_b().isEmpty()) {
+            String savedOwner = this.func_152113_b();
+            IBindable.getTag(drop).setString("ownerUUID", savedOwner);
+            UUID ownerUuid = IBindable.getOwnerUuid(drop);
+
+            if (ownerUuid != null && this.getOwner() instanceof EntityPlayer owner) {
+                String displayName = owner.getGameProfile().getName();
+                if (displayName != null && !displayName.isEmpty()) {
+                    IBindable.getTag(drop).setString("ownerDisplayName", displayName);
+                }
+            }
         }
 
         if (this.hasCustomNameTag()) {
@@ -155,8 +166,7 @@ public class EntityDemon extends EntityTameable implements IDemon {
                 }
             }
 
-            if (this.getOwner() instanceof EntityPlayer && SpellHelper.getUsername(player).equalsIgnoreCase(
-                    SpellHelper.getUsername((EntityPlayer) this.getOwner())) && !this.isBreedingItem(item)) {
+            if (player.getUniqueID().toString().equals(this.func_152113_b()) && !this.isBreedingItem(item)) {
                 if (!this.worldObj.isRemote) {
                     this.aiSit.setSitting(!this.isSitting());
                     this.isJumping = false;

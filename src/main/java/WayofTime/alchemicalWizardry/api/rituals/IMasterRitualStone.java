@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.api.rituals;
 
+import java.util.UUID;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -10,6 +12,10 @@ public interface IMasterRitualStone extends ISegmentedReagentHandler {
     void performRitual(World world, int x, int y, int z, String ritualID);
 
     String getOwner();
+
+    default UUID getOwnerUuid() {
+        return null;
+    }
 
     void setCooldown(int newCooldown);
 

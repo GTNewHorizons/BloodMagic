@@ -7,14 +7,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldProvider;
-import net.minecraftforge.common.DimensionManager;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
-import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
-import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -65,24 +61,6 @@ public class LavaCrystal extends EnergyItems {
     }
 
     public boolean hasEnoughEssence(ItemStack itemStack) {
-        if (itemStack.getTagCompound() != null && !(itemStack.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = itemStack.getTagCompound().getString("ownerName");
-
-            if (FMLCommonHandler.instance().getMinecraftServerInstance() == null) {
-                return false;
-            }
-
-            WorldProvider provider = DimensionManager.getProvider(0);
-            if (provider == null || provider.worldObj == null) {
-                return false;
-            }
-            World world = provider.worldObj;
-            LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(world, ownerName);
-
-            if (data.currentEssence >= this.getEnergyUsed()) {
-                return true;
-            }
-        }
-        return false;
+        return SoulNetworkHandler.canSyphonFromOnlyNetwork(itemStack, this.getEnergyUsed());
     }
 }

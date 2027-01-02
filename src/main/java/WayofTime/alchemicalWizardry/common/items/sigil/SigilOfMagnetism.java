@@ -87,11 +87,11 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (!IBindable.isActive(item)) {
             return;
         }
-
-        checkPassiveDrain(item, world, player);
 
         int range = 5;
         int verticalRange = 5;

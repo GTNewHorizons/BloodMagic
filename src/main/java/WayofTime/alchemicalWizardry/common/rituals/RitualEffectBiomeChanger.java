@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import net.minecraft.block.Block;
@@ -34,7 +35,10 @@ public class RitualEffectBiomeChanger extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int cooldown = ritualStone.getCooldown();
         World world = ritualStone.getWorld();

@@ -87,11 +87,11 @@ public class SigilOfWind extends EnergyItems implements ArmourUpgrade, ISigil {
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionProjProt.id, 2, 1));
         }
-
-        checkPassiveDrain(item, world, player);
     }
 
     @Override

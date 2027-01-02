@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.items;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -21,9 +22,9 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.summoningRegistry.SummoningRegistry;
 import WayofTime.alchemicalWizardry.common.entity.mob.EntityDemon;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -153,14 +154,16 @@ public class DemonPlacer extends Item {
                         0.0F);
                 entityliving.rotationYawHead = entityliving.rotationYaw;
                 entityliving.renderYawOffset = entityliving.rotationYaw;
-                if (entityliving instanceof EntityDemon) {
-                    Entity owner = SpellHelper.getPlayerForUsername(DemonPlacer.getOwnerName(itemStack));
-                    if (owner != null) {
-                        ((EntityDemon) entityliving).func_152115_b(owner.getPersistentID().toString());
+                if (entityliving instanceof EntityDemon demon) {
+                    UUID ownerUuid = IBindable.resolveOwnerUuid(itemStack);
 
-                        if (!DemonPlacer.getOwnerName(itemStack).isEmpty()) {
-                            ((EntityDemon) entityliving).setTamed(true);
-                        }
+                    if (IBindable.hasOwner(itemStack) && ownerUuid == null) {
+                        return null;
+                    }
+
+                    if (ownerUuid != null) {
+                        demon.func_152115_b(ownerUuid.toString());
+                        demon.setTamed(true);
                     }
                 }
 
@@ -172,19 +175,15 @@ public class DemonPlacer extends Item {
     }
 
     public static void setOwnerName(ItemStack item, String ownerName) {
-        if (item.getTagCompound() == null) {
-            item.setTagCompound(new NBTTagCompound());
+        if (ownerName != null && ownerName.isEmpty()) {
+            IBindable.clearOwner(item);
+        } else {
+            IBindable.setItemOwner(item, ownerName);
         }
-
-        item.getTagCompound().setString("ownerName", ownerName);
     }
 
     public static String getOwnerName(ItemStack item) {
-        if (item.getTagCompound() == null) {
-            item.setTagCompound(new NBTTagCompound());
-        }
-
-        return item.getTagCompound().getString("ownerName");
+        return IBindable.getOwnerName(item);
     }
 
     public static void setDemonString(ItemStack itemStack, String demonName) {
@@ -208,10 +207,10 @@ public class DemonPlacer extends Item {
         tooltip.add(StatCollector.translateToLocal("tooltip.demonplacer.desc"));
 
         if (!(item.getTagCompound() == null)) {
-            if (!item.getTagCompound().getString("ownerName").isEmpty()) {
+            if (!IBindable.getOwnerDisplayName(item).isEmpty()) {
                 tooltip.add(
                         StatCollector.translateToLocal("tooltip.owner.demonsowner") + " "
-                                + item.getTagCompound().getString("ownerName"));
+                                + IBindable.getOwnerDisplayName(item));
             }
         }
     }

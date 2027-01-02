@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.common.commands.sub;
 
+import java.util.UUID;
+
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
@@ -9,6 +11,8 @@ import net.minecraft.util.StatCollector;
 
 import WayofTime.alchemicalWizardry.api.command.SubCommandBase;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 
 public class SubCommandBind extends SubCommandBase {
 
@@ -48,18 +52,28 @@ public class SubCommandBind extends SubCommandBase {
                 if (isBoolean(args[0])) {
                     bind = Boolean.parseBoolean(args[0]);
 
-                    if (args.length > 2) playerName = args[1];
+                    if (args.length > 1) playerName = args[1];
                 } else {
                     playerName = args[0];
                 }
             }
 
             if (bind) {
-                IBindable.setItemOwner(held, playerName);
+                EntityPlayer target = getPlayer(commandSender, playerName);
+                UUID ownerUuid = SoulNetworkIdentity.getPlayerUuid(target);
+                if (!SoulNetworkHandler.isNetworkReady(ownerUuid)) {
+                    displayErrorString(commandSender, "commands.bmuuid.unresolved");
+                    return;
+                }
+                if (IBindable.hasOwner(held) && !ownerUuid.equals(IBindable.resolveOwnerUuid(held))) {
+                    displayErrorString(commandSender, "commands.bind.failed.alreadyBound");
+                    return;
+                }
+                IBindable.setItemOwner(held, ownerUuid, target.getCommandSenderName());
                 commandSender.addChatMessage(new ChatComponentTranslation("commands.bind.success"));
             } else {
-                if (!IBindable.getOwnerName(held).isEmpty()) {
-                    held.stackTagCompound.removeTag("ownerName");
+                if (IBindable.hasOwner(held)) {
+                    IBindable.clearOwner(held);
                     commandSender.addChatMessage(new ChatComponentTranslation("commands.bind.remove.success"));
                 }
             }

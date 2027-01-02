@@ -89,7 +89,7 @@ public class BlockAltar extends BlockContainer {
             }
 
             maxEssence = (int) (bloodOrb.getMaxEssence() * altar.getOrbMultiplier());
-            currentEssence = SoulNetworkHandler.getCurrentEssence(IBindable.getOwnerName(stack));
+            currentEssence = SoulNetworkHandler.getCurrentEssence(IBindable.resolveOwnerUuid(stack));
         } else {
             maxEssence = altar.getCapacity();
             currentEssence = altar.getCurrentBlood();

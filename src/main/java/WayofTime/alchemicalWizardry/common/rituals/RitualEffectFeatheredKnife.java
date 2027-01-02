@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -26,7 +27,10 @@ public class RitualEffectFeatheredKnife extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -74,7 +78,7 @@ public class RitualEffectFeatheredKnife extends RitualEffect {
                 .canDrainReagent(ritualStone, ReagentRegistry.magicalesReagent, magicalesDrain, false);
         boolean hasSanctus = this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, false);
 
-        EntityPlayer ownerPlayer = SpellHelper.getPlayerForUsername(owner);
+        EntityPlayer ownerPlayer = SoulNetworkHandler.getPlayerForUuid(owner);
         for (EntityPlayer player : list) {
             hasSanctus = hasSanctus
                     && this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, false);

@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.api.event;
 
+import java.util.UUID;
+
 import net.minecraft.item.ItemStack;
 
 import cpw.mods.fml.common.eventhandler.Cancelable;
@@ -11,6 +13,11 @@ public class ItemDrainInContainerEvent extends SoulNetworkEvent {
 
     public ItemDrainInContainerEvent(ItemStack stack, String ownerNetwork, int drainAmount) {
         super(ownerNetwork, drainAmount);
+        this.stack = stack;
+    }
+
+    public ItemDrainInContainerEvent(ItemStack stack, UUID ownerUuid, int drainAmount) {
+        super(ownerUuid, drainAmount);
         this.stack = stack;
     }
 }

@@ -33,8 +33,8 @@ public class CommandUnbind extends CommandBase {
         ItemStack item = entityplayermp.getCurrentEquippedItem();
 
         if (item != null && item.getItem() instanceof IBindable) {
-            if (!IBindable.getOwnerName(item).isEmpty()) {
-                item.getTagCompound().removeTag("ownerName");
+            if (IBindable.hasOwner(item)) {
+                IBindable.clearOwner(item);
                 func_152373_a(iCommandSender, this, "commands.unbind.success");
             } else {
                 throw new CommandException("commands.unbind.failed.notBindable");
