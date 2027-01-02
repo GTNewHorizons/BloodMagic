@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,6 +18,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.spell.simple.SpellTeleport;
 
@@ -28,7 +30,10 @@ public class RitualEffectExpulsion extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -58,13 +63,13 @@ public class RitualEffectExpulsion extends RitualEffect {
             if (entityplayer.capabilities.isCreativeMode) {
                 continue;
             }
-            String playerString = SpellHelper.getUsername(entityplayer);
-            if (!playerString.equals(owner)) {
+            UUID playerUuid = SoulNetworkIdentity.getPlayerUuid(entityplayer);
+            if (!owner.equals(playerUuid)) {
                 if (inventoryTile != null) {
                     for (int i = 0; i < inventoryTile.getSizeInventory(); i++) {
                         ItemStack stack = inventoryTile.getStackInSlot(i);
                         if (stack != null && stack.getItem() instanceof IBindable
-                                && IBindable.getOwnerName(stack).equals(playerString)) {
+                                && playerUuid.equals(IBindable.resolveOwnerUuid(stack))) {
                             continue players;
                         }
                     }

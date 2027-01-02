@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
@@ -37,7 +38,10 @@ public class RitualEffectCrafting extends RitualEffect {
     public void performEffect(IMasterRitualStone ritualStone) {
         // long startTime = System.nanoTime();
 
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();

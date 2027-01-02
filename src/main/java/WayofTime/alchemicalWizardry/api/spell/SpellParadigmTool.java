@@ -155,7 +155,7 @@ public class SpellParadigmTool extends SpellParadigm {
         itemTool.setDuration(toolStack, world, this.duration);
         itemTool.loadParadigmIntoStack(toolStack, this.bufferedEffectList);
 
-        IBindable.checkAndSetItemOwner(toolStack, SoulNetworkHandler.getOwnerName(crystalStack));
+        IBindable.copyOwner(crystalStack, toolStack);
 
         itemTool.setContainedCrystal(toolStack, crystalStack);
 

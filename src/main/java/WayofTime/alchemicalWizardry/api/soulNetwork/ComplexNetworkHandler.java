@@ -12,11 +12,9 @@ import java.util.Map.Entry;
 import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.server.MinecraftServer;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.mojang.authlib.GameProfile;
 
 /**
  * Temporary class to hash-out how to create a network not completely tied to the player.
@@ -27,17 +25,11 @@ public class ComplexNetworkHandler {
     static HashMap<UUID, String> keyMap = new HashMap<>();
 
     public static UUID getUUIDFromPlayer(EntityPlayer player) {
-        return player.getPersistentID();
+        return SoulNetworkIdentity.getPlayerUuid(player);
     }
 
     public static EntityPlayer getPlayerFromUUID(UUID uuid) {
-        MinecraftServer server = MinecraftServer.getServer();
-        GameProfile gameProfile;
-        gameProfile = server.func_152358_ax().func_152652_a(uuid);
-        String str = uuid.toString();
-        // TODO ServerConfigurationManager d.createPlayerForUser
-        UUID.fromString(str);
-        return null;
+        return SoulNetworkHandler.getPlayerForUuid(uuid);
     }
 
     public static String getKeyForPlayer(EntityPlayer player) {

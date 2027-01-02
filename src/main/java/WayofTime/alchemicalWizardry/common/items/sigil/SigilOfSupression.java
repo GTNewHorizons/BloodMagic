@@ -99,7 +99,12 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
             return;
         }
 
-        if (!IBindable.isActive(item) || (world.isRemote)) {
+        if (world.isRemote) {
+            return;
+        }
+        checkPassiveDrain(item, world, player);
+
+        if (!IBindable.isActive(item)) {
             return;
         }
         Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
@@ -130,7 +135,7 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
                 }
             }
         }
-        checkPassiveDrain(item, world, player);
+
     }
 
     @Override

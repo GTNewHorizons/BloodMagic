@@ -755,3 +755,13 @@ nei.infopage.reagents.3=An Alchemic Router transfers AR. Right-click a block tha
 nei.infopage.reagents.3b=After making a link, the source is cleared, but the reagent stays, so you can quickly make multiple links for the same reagent. Sneak+right-click anywhere before linking to clear the saved source. Sneak+right-click again to clear the saved reagent. Right-clicking a relay with an empty hand sends its current outgoing routing connections in chat.
 nei.infopage.reagents.4=An Alchemic Cleanser clears AR routing connections — right-click a relay to wipe its outgoing links, or sneak+right-click to wipe incoming links. An Alchemic Segmenter may be used to limit how many internal AR tanks a single reagent may occupy. Attune it by shift+right-clicking a block with a stored reagent, then right-click a block to cycle how many tanks that reagent can fill.
 nei.infopage.reagents.5=The range of AR links is limited to a few blocks. To extend the transfer distance, use Alchemic Relays. Crystal Belljars may be placed to store AR, and they will retain their contents when broken.
+
+commands.bmuuid.usage=/bmuuid <status UUID|balance UUID|set-lp UUID amount|new UUID|migrate legacyName UUID|claim-empty legacyName UUID|claim-case legacyName UUID|reconcile legacyName UUID credit|shared>
+commands.bmuuid.unresolved=This Soul Network has not been verified. Contact a server admin.
+commands.bmuuid.ready=Soul Network %s is ready.
+commands.bmuuid.blocked=Soul Network %s is registered but unavailable. Check the server log.
+commands.bmuuid.unregistered=Soul Network %s is not registered.
+commands.bmuuid.failed=Soul Network operation failed: %s
+tooltip.waila.ownershipPaused=Paused: Soul Network unresolved
+commands.bmuuid.claim=%s
+commands.bmuuid.balance=LP: %s / %s; Orb tier: %s

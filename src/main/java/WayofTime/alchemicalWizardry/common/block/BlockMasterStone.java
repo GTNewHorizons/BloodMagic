@@ -11,7 +11,6 @@ import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.common.items.ActivationCrystal;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import cpw.mods.fml.relauncher.Side;
@@ -74,12 +73,7 @@ public class BlockMasterStone extends BlockContainer {
         }
 
         // tileEntity.setOwner(acItem.getOwnerName(playerItem));
-        tileEntity.activateRitual(
-                world,
-                acItem.getCrystalLevel(playerItem),
-                playerItem,
-                player,
-                IBindable.getOwnerName(playerItem));
+        tileEntity.activateRitual(world, acItem.getCrystalLevel(playerItem), playerItem, player);
         world.markBlockForUpdate(x, y, z);
         return true;
     }

@@ -88,11 +88,11 @@ public class SigilOfTheFastMiner extends EnergyItems implements ArmourUpgrade, I
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             player.addPotionEffect(new PotionEffect(Potion.digSpeed.id, 2, 1, true));
         }
-
-        checkPassiveDrain(item, world, player);
     }
 
     @Override

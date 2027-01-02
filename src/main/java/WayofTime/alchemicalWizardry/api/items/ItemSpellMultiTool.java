@@ -21,11 +21,13 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellEffect;
@@ -52,6 +54,9 @@ public class ItemSpellMultiTool extends Item {
 
     @Override
     public boolean hitEntity(ItemStack item, EntityLivingBase target, EntityLivingBase attacker) {
+        if (!attacker.worldObj.isRemote && !SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(item))) {
+            return false;
+        }
         float damage = this.getCustomItemAttack(item);
 
         SpellParadigmTool parad = this.loadParadigmFromStack(item);
@@ -78,6 +83,9 @@ public class ItemSpellMultiTool extends Item {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, EntityPlayer player, Entity entity) {
+        if (!player.worldObj.isRemote && !SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(stack))) {
+            return true;
+        }
         SpellParadigmTool parad = this.loadParadigmFromStack(stack);
 
         if (parad != null && entity instanceof EntityLivingBase) {
@@ -91,6 +99,10 @@ public class ItemSpellMultiTool extends Item {
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
         if (player.worldObj.isRemote) {
             return false;
+        }
+
+        if (!SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(stack))) {
+            return true;
         }
 
         if (!stack.hasTagCompound()) return false;
@@ -331,6 +343,18 @@ public class ItemSpellMultiTool extends Item {
             return;
         }
 
+        if (!SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(toolStack))) {
+            if (par3Entity instanceof EntityPlayer player && getDuration(toolStack, world) <= 0) {
+                ItemStack crystal = getContainedCrystal(toolStack);
+                if (crystal != null && par4 >= 0
+                        && par4 < player.inventory.mainInventory.length
+                        && player.inventory.mainInventory[par4] == toolStack) {
+                    player.inventory.mainInventory[par4] = crystal;
+                }
+            }
+            return;
+        }
+
         SpellParadigmTool parad = this.loadParadigmFromStack(toolStack);
         int cost = parad.onUpdate(toolStack, world, par3Entity, par4, par5);
 
@@ -350,6 +374,10 @@ public class ItemSpellMultiTool extends Item {
     public ItemStack onItemRightClick(ItemStack par1ItemStack, World par2World, EntityPlayer par3EntityPlayer) {
         if (par3EntityPlayer.isSneaking()) {
             par3EntityPlayer.setCurrentItemOrArmor(0, this.getContainedCrystal(par1ItemStack));
+            return par1ItemStack;
+        }
+
+        if (!par2World.isRemote && !SoulNetworkHandler.isNetworkReady(IBindable.resolveOwnerUuid(par1ItemStack))) {
             return par1ItemStack;
         }
 
@@ -377,8 +405,10 @@ public class ItemSpellMultiTool extends Item {
         tooltip.add("A mace filled with ancient alchemy");
 
         if (!(item.getTagCompound() == null)) {
-            if (!item.getTagCompound().getString("ownerName").isEmpty()) {
-                tooltip.add("Current owner: " + item.getTagCompound().getString("ownerName"));
+            if (!IBindable.getOwnerDisplayName(item).isEmpty()) {
+                tooltip.add(
+                        StatCollector.translateToLocal("tooltip.owner.currentowner") + " "
+                                + IBindable.getOwnerDisplayName(item));
             }
 
             tooltip.addAll(this.getToolListString(item));

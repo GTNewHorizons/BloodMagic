@@ -88,10 +88,12 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (!IBindable.isActive(item)) {
             return;
         }
-        checkPassiveDrain(item, world, player);
+
         if (!player.onGround && !player.isSneaking()) {
             return;
         }

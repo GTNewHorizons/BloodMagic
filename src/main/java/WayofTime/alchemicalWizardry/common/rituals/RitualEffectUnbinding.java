@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
@@ -26,7 +27,10 @@ public class RitualEffectUnbinding extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -56,13 +60,13 @@ public class RitualEffectUnbinding extends RitualEffect {
 
             boolean hasSanctus = this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, false);
             if (hasSanctus) {
-                if (itemStack.getItem() instanceof IBindable && !IBindable.getOwnerName(itemStack).isEmpty()) {
+                if (itemStack.getItem() instanceof IBindable && IBindable.hasOwner(itemStack)) {
                     world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z - 5));
                     world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z + 5));
                     world.addWeatherEffect(new EntityLightningBolt(world, x - 5, y + 1, z));
                     world.addWeatherEffect(new EntityLightningBolt(world, x + 5, y + 1, z));
 
-                    IBindable.setItemOwner(itemStack, "");
+                    IBindable.clearOwner(itemStack);
                     this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, true);
                     drain = true;
                     ritualStone.setActive(false);

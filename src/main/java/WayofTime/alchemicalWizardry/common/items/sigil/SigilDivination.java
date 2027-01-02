@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.items.sigil;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
@@ -59,12 +60,12 @@ public class SigilDivination extends Item implements ArmourUpgrade, IReagentMani
             return item;
         }
 
-        String ownerName = IBindable.getOwnerName(item);
+        UUID ownerUuid = IBindable.resolveOwnerUuid(item);
 
         MovingObjectPosition movingobjectposition = this.getMovingObjectPositionFromPlayer(world, player, false);
 
         if (movingobjectposition == null) {
-            tellEssence(player, ownerName);
+            tellEssence(player, ownerUuid);
             return item;
         }
         if (movingobjectposition.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
@@ -75,7 +76,7 @@ public class SigilDivination extends Item implements ArmourUpgrade, IReagentMani
             TileEntity tile = world.getTileEntity(x, y, z);
 
             if (!(tile instanceof IReagentHandler relay)) {
-                tellEssence(player, ownerName);
+                tellEssence(player, ownerUuid);
                 return item;
             }
 
@@ -104,12 +105,12 @@ public class SigilDivination extends Item implements ArmourUpgrade, IReagentMani
                                 .translateToLocalFormatted("message.divinationsigil.amount", info.reagent.amount)));
     }
 
-    private static void tellEssence(EntityPlayer player, String ownerName) {
+    private static void tellEssence(EntityPlayer player, UUID ownerUuid) {
         player.addChatMessage(
                 new ChatComponentText(
                         StatCollector.translateToLocalFormatted(
                                 "message.divinationsigil.currentessence",
-                                SoulNetworkHandler.getCurrentEssence(ownerName))));
+                                SoulNetworkHandler.getCurrentEssence(ownerUuid))));
     }
 
     @Override

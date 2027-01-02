@@ -86,6 +86,8 @@ public class SigilOfEnderSeverance extends EnergyItems implements IHolding, ISig
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             List<Entity> list = SpellHelper.getEntitiesInRange(world, entity.posX, entity.posY, entity.posZ, 4.5, 4.5);
             for (Entity e : list) {
@@ -94,7 +96,5 @@ public class SigilOfEnderSeverance extends EnergyItems implements IHolding, ISig
                 }
             }
         }
-
-        checkPassiveDrain(item, world, player);
     }
 }

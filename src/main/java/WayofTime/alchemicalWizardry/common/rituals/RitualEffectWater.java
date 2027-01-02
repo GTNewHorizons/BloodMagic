@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -35,7 +36,10 @@ public class RitualEffectWater extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -74,7 +78,7 @@ public class RitualEffectWater extends RitualEffect {
             for (Entity entity : list) {
                 if (entity instanceof EntityLivingBase livingEntity) {
 
-                    if (livingEntity == SpellHelper.getPlayerForUsername(owner)) {
+                    if (livingEntity == SoulNetworkHandler.getPlayerForUuid(owner)) {
                         continue;
                     }
 

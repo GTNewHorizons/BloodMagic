@@ -71,6 +71,7 @@ import WayofTime.alchemicalWizardry.common.block.ArmourForge;
 import WayofTime.alchemicalWizardry.common.bloodAltarUpgrade.UpgradedAltars;
 import WayofTime.alchemicalWizardry.common.book.BloodMagicGuide;
 import WayofTime.alchemicalWizardry.common.commands.CommandBloodMagic;
+import WayofTime.alchemicalWizardry.common.commands.CommandSoulNetworkMigration;
 import WayofTime.alchemicalWizardry.common.compress.AdvancedCompressionHandler;
 import WayofTime.alchemicalWizardry.common.compress.BaseCompressionHandler;
 import WayofTime.alchemicalWizardry.common.compress.StorageBlockCraftingManager;
@@ -688,6 +689,9 @@ public class AlchemicalWizardry {
         Object eventHook = new AlchemicalWizardryEventHooks();
         FMLCommonHandler.instance().bus().register(eventHook);
         MinecraftForge.EVENT_BUS.register(eventHook);
+        WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler.WorldLifecycle worldLifecycle = new WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler.WorldLifecycle();
+        MinecraftForge.EVENT_BUS.register(worldLifecycle);
+        FMLCommonHandler.instance().bus().register(worldLifecycle);
         HoldingPacketHandler.init();
         ClientToServerPacketHandler.init();
         ModAchievements.init();
@@ -4538,5 +4542,6 @@ public class AlchemicalWizardry {
     @EventHandler
     public void initCommands(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandBloodMagic());
+        event.registerServerCommand(new CommandSoulNetworkMigration());
     }
 }

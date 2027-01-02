@@ -87,11 +87,11 @@ public class SigilOfHaste extends EnergyItems implements ArmourUpgrade, ISigil {
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionBoost.id, 3, 1));
         }
-
-        checkPassiveDrain(item, world, player);
     }
 
     @Override

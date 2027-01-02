@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,6 +29,7 @@ import net.minecraftforge.fluids.IFluidTank;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.altarRecipeRegistry.AltarRecipe;
 import WayofTime.alchemicalWizardry.api.altarRecipeRegistry.AltarRecipeRegistry;
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBloodOrb;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
@@ -612,16 +614,16 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
                 return;
             }
 
-            String ownerName = itemTag.getString("ownerName");
+            UUID ownerUuid = IBindable.resolveOwnerUuid(returnedItem);
 
-            if (ownerName.isEmpty()) {
+            if (!SoulNetworkHandler.isNetworkReady(ownerUuid)) {
                 return;
             }
 
             if (item.isFilledForFree()) {
                 // Fill owner's network to the maximum, affected by altar runes.
                 SoulNetworkHandler.addCurrentEssenceToMaximum(
-                        ownerName,
+                        ownerUuid,
                         Integer.MAX_VALUE,
                         (int) Math.min(Integer.MAX_VALUE, (long) item.getMaxEssence() * this.orbCapacityMultiplier));
 
@@ -648,7 +650,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
                         fluid.amount);
 
                 int drain = SoulNetworkHandler.addCurrentEssenceToMaximum(
-                        ownerName,
+                        ownerUuid,
                         liquidDrained,
                         (int) (item.getMaxEssence() * this.orbCapacityMultiplier));
 

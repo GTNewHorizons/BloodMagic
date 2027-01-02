@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.api.event;
 
+import java.util.UUID;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
@@ -22,6 +24,13 @@ public class ItemDrainNetworkEvent extends PlayerDrainNetworkEvent {
      */
     public ItemDrainNetworkEvent(EntityPlayer player, String ownerNetwork, ItemStack itemStack, int drainAmount) {
         super(player, ownerNetwork, drainAmount);
+        this.itemStack = itemStack;
+        this.shouldDamage = false;
+        this.damageAmount = (float) (drainAmount) / 100.0f;
+    }
+
+    public ItemDrainNetworkEvent(EntityPlayer player, UUID ownerUuid, ItemStack itemStack, int drainAmount) {
+        super(player, ownerUuid, drainAmount);
         this.itemStack = itemStack;
         this.shouldDamage = false;
         this.damageAmount = (float) (drainAmount) / 100.0f;

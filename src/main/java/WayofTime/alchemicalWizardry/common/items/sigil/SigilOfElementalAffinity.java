@@ -88,12 +88,12 @@ public class SigilOfElementalAffinity extends EnergyItems implements ISigil {
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             player.fallDistance = 0;
             player.addPotionEffect(new PotionEffect(Potion.waterBreathing.id, 2, 0, true));
             player.addPotionEffect(new PotionEffect(Potion.fireResistance.id, 2, 0, true));
         }
-
-        checkPassiveDrain(item, world, player);
     }
 }

@@ -7,7 +7,6 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
@@ -15,6 +14,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -79,13 +79,10 @@ public class ItemDiabloKey extends EnergyItems {
             return item;
         }
 
-        NBTTagCompound itemTag = item.getTagCompound();
-
-        if (itemTag == null || itemTag.getString("ownerName").isEmpty()) {
+        if (!IBindable.hasOwner(item)) {
             return item;
         }
 
-        String ownerName = itemTag.getString("ownerName");
         ItemStack[] inv = player.inventory.mainInventory;
 
         for (ItemStack itemStack : inv) {
@@ -100,7 +97,7 @@ public class ItemDiabloKey extends EnergyItems {
             }
 
             if (i instanceof IBindable) {
-                IBindable.checkAndSetItemOwner(itemStack, ownerName);
+                IBindable.copyOwner(item, itemStack);
             }
         }
         player.inventoryContainer.detectAndSendChanges();
@@ -113,7 +110,10 @@ public class ItemDiabloKey extends EnergyItems {
     public void getSubItems(Item id, CreativeTabs creativeTab, List<ItemStack> list) {
         list.add(new ItemStack(ModItems.itemKeyOfDiablo));
         ItemStack boundKey = new ItemStack(ModItems.itemKeyOfDiablo);
-        IBindable.checkAndSetItemOwner(boundKey, "Server-wide Soul Network");
+        IBindable.setItemOwner(
+                boundKey,
+                SoulNetworkIdentity.SHARED_NETWORK_UUID,
+                SoulNetworkIdentity.SHARED_NETWORK_NAME);
         list.add(boundKey);
     }
 }

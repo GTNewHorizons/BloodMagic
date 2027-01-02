@@ -341,7 +341,8 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
             itemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (!player.isPotionActive(AlchemicalWizardry.customPotionInhibit)) {
+        if (!player.isPotionActive(AlchemicalWizardry.customPotionInhibit)
+                && (world.isRemote || IBindable.checkAndSetItemOwner(itemStack, player))) {
             tickInternalInventory(itemStack, world, player);
         }
 
@@ -363,6 +364,9 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     }
 
     public void tickInternalInventory(ItemStack item, World world, EntityPlayer player) {
+        if (!world.isRemote && !IBindable.isOwnerReady(item)) {
+            return;
+        }
         ItemStack[] inv = getInternalInventory(item);
 
         if (inv == null) {

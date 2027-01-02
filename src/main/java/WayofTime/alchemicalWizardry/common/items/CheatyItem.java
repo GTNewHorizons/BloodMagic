@@ -1,20 +1,18 @@
 package WayofTime.alchemicalWizardry.common.items;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
-import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -76,16 +74,16 @@ public class CheatyItem extends Item implements IBindable {
             return item;
         }
 
-        NBTTagCompound itemTag = item.getTagCompound();
+        UUID ownerUuid = IBindable.resolveOwnerUuid(item);
 
-        if (itemTag == null || itemTag.getString("ownerName").isEmpty()) {
+        if (!SoulNetworkHandler.isNetworkReady(ownerUuid)) {
             return item;
         }
 
         if (player.isSneaking()) {
-            SoulNetworkHandler.setCurrentEssence(itemTag.getString("ownerName"), 0);
+            SoulNetworkHandler.setCurrentEssence(ownerUuid, 0);
         } else {
-            SoulNetworkHandler.addCurrentEssenceToMaximum(itemTag.getString("ownerName"), 1000000, Integer.MAX_VALUE);
+            SoulNetworkHandler.addCurrentEssenceToMaximum(ownerUuid, 1000000, Integer.MAX_VALUE);
         }
         return item;
     }
@@ -101,21 +99,7 @@ public class CheatyItem extends Item implements IBindable {
     }
 
     public int getCurrentEssence(ItemStack item) {
-        if (item == null) {
-            return 0;
-        }
-
-        NBTTagCompound itemTag = item.getTagCompound();
-
-        if (itemTag == null || itemTag.getString("ownerName").isEmpty()) {
-            return 0;
-        }
-
-        String owner = itemTag.getString("ownerName");
-        World worldSave = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(worldSave, owner);
-
-        return (data.currentEssence);
+        return item == null ? 0 : SoulNetworkHandler.getCurrentEssence(IBindable.resolveOwnerUuid(item));
     }
 
     @Override

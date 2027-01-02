@@ -110,11 +110,12 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil 
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (!IBindable.isActive(item)) {
             return;
         }
 
-        checkPassiveDrain(item, world, player);
         int range = 3;
         int verticalRange = 2;
         int posX = (int) Math.round(entity.posX - 0.5f);

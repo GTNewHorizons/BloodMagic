@@ -1,16 +1,18 @@
 package WayofTime.alchemicalWizardry.api.soulNetwork;
 
+import java.util.UUID;
+
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
-
-import org.apache.commons.lang3.StringUtils;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.world.WorldEvent;
 
 import WayofTime.alchemicalWizardry.api.event.AddToNetworkEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemBindEvent;
@@ -21,41 +23,170 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.IBloodOrb;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 
 public class SoulNetworkHandler {
 
-    /**
-     * Gets the soul network of the given owner, or creates it if it doesn't exist. The owner name is also the name of
-     * the save file, so a name with path characters gets an empty network that isn't saved.
-     */
+    private static volatile Thread serverThread;
+
+    public static boolean isServerThread() {
+        return Thread.currentThread() == serverThread;
+    }
+
+    static void requireServerThread() {
+        if (!isServerThread()) {
+            throw new IllegalStateException("Soul network migration must run on the server thread");
+        }
+    }
+
+    public static final class WorldLifecycle {
+
+        @SubscribeEvent
+        public void onServerTick(cpw.mods.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+            serverThread = Thread.currentThread();
+        }
+
+        @SubscribeEvent
+        public void onWorldLoad(WorldEvent.Load event) {
+            if (!event.world.isRemote && event.world.provider.dimensionId == 0) {
+                serverThread = Thread.currentThread();
+                try {
+                    SoulNetworkMigration.initializeOnboarding(event.world);
+                    SoulNetworkMigration.recoverPendingMigrations(event.world);
+                    SoulNetworkMigration.ensureSharedNetwork(event.world);
+                    SoulNetworkMigration.importVerifiedOwners(event.world);
+                } catch (RuntimeException e) {
+                    cpw.mods.fml.common.FMLLog
+                            .severe("Blood Magic soul network initialization failed: %s", e.getMessage());
+                }
+            }
+        }
+
+        @SubscribeEvent
+        public void onPlayerLogin(PlayerLoggedInEvent event) {
+            if (event.player instanceof EntityPlayerMP player && !(player instanceof FakePlayer)
+                    && !player.worldObj.isRemote
+                    && isServerThread()) {
+                MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+                if (server != null && server.worldServers != null && server.worldServers.length > 0) {
+                    SoulNetworkMigration
+                            .onboardPlayer(server.worldServers[0], SoulNetworkIdentity.getPlayerUuid(player));
+                }
+            }
+        }
+
+        @SubscribeEvent
+        public void onWorldUnload(WorldEvent.Unload event) {
+            if (!event.world.isRemote) {
+                SoulNetworkMigration.clearCache(event.world);
+            }
+        }
+    }
+
+    static final String NETWORK_PREFIX = "BloodMagic_UUID_";
+
+    static String getNetworkSaveName(UUID ownerUuid) {
+        return NETWORK_PREFIX + ownerUuid.toString();
+    }
+
+    @Deprecated
     public static LifeEssenceNetwork getNetwork(World world, String ownerName) {
-        if (StringUtils.containsAny(ownerName, "/\\:")) {
-            return new LifeEssenceNetwork(ownerName);
+        requireServerThread();
+        world = getOverworld(world);
+        UUID uuid = SoulNetworkIdentity.resolveNetworkKey(ownerName);
+        if (uuid == null || !SoulNetworkMigration.isReady(world, uuid)) {
+            throw new IllegalStateException("Unresolved legacy soul network: " + ownerName);
+        }
+        return getNetwork(world, uuid);
+    }
+
+    public static boolean isNetworkRegistered(UUID ownerUuid) {
+        if (!isServerThread()) {
+            return false;
         }
 
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
 
-        if (data == null) {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
+        if (server == null || server.worldServers == null || server.worldServers.length == 0) {
+            return false;
         }
 
-        return data;
+        return SoulNetworkMigration.isRegistered(server.worldServers[0], ownerUuid);
+    }
+
+    public static boolean isNetworkReady(UUID ownerUuid) {
+        if (!isServerThread()) {
+            return false;
+        }
+
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+
+        if (server == null || server.worldServers == null || server.worldServers.length == 0) {
+            return false;
+        }
+
+        return SoulNetworkMigration.isReady(server.worldServers[0], ownerUuid);
+    }
+
+    public static LifeEssenceNetwork getNetwork(World world, UUID ownerUuid) {
+        requireServerThread();
+        if (ownerUuid == null) {
+            throw new IllegalArgumentException("Invalid soul network UUID");
+        }
+
+        return SoulNetworkMigration.getVerifiedNetwork(getOverworld(world), ownerUuid);
+    }
+
+    private static World getOverworld(World world) {
+        if (world == null || world.isRemote) {
+            throw new IllegalArgumentException("Invalid soul network world");
+        }
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server == null || server.worldServers == null
+                || server.worldServers.length == 0
+                || server.worldServers[0] == null
+                || server.worldServers[0].isRemote
+                || server.worldServers[0].provider.dimensionId != 0) {
+            throw new IllegalStateException("Soul network world unavailable");
+        }
+        if (world != server.worldServers[0]
+                && net.minecraftforge.common.DimensionManager.getWorld(world.provider.dimensionId) != world) {
+            throw new IllegalArgumentException("Invalid soul network world");
+        }
+        return server.worldServers[0];
+    }
+
+    static LifeEssenceNetwork migrateNetwork(World world, UUID ownerUuid, String legacyName) {
+        if (ownerUuid == null) {
+            throw new IllegalArgumentException("Invalid soul network UUID");
+        }
+
+        return SoulNetworkMigration.migrate(world, ownerUuid, legacyName, getNetworkSaveName(ownerUuid));
+    }
+
+    static LifeEssenceNetwork loadNetwork(World world, String saveName) {
+        return (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, saveName);
     }
 
     public static boolean syphonFromNetworkWhileInContainer(ItemStack ist, int damageToBeDone) {
-        String ownerName = "";
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").isEmpty())) {
-            ownerName = ist.getTagCompound().getString("ownerName");
+        UUID ownerUuid = IBindable.resolveOwnerUuid(ist);
+
+        if (!isNetworkReady(ownerUuid) || damageToBeDone < 0) {
+            return false;
         }
 
-        ItemDrainInContainerEvent event = new ItemDrainInContainerEvent(ist, ownerName, damageToBeDone);
+        ItemDrainInContainerEvent event = new ItemDrainInContainerEvent(ist, ownerUuid, damageToBeDone);
 
         if (MinecraftForge.EVENT_BUS.post(event) || event.getResult() == Result.DENY) {
             return false;
         }
+        event.ownerUuid = SoulNetworkIdentity.resolveEventOwner(ownerUuid, event.ownerUuid, event.ownerNetwork);
+        if (!isNetworkReady(event.ownerUuid) || event.drainAmount < 0) {
+            return false;
+        }
 
-        return syphonFromNetwork(event.ownerNetwork, event.drainAmount) >= damageToBeDone;
+        return syphonFromNetwork(event.ownerUuid, event.drainAmount) >= damageToBeDone;
     }
 
     /**
@@ -63,27 +194,44 @@ public class SoulNetworkHandler {
      */
     @Deprecated
     public static int getCurrentMaxOrb(String ownerName) {
-        MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
-        if (mcServer == null) {
-            return 0;
-        }
-
-        World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
-
-        return data.maxOrb;
+        return getCurrentMaxOrb(SoulNetworkIdentity.resolveNetworkKey(ownerName));
     }
 
-    public static int getMaxEssence(String ownerName) {
+    public static int getCurrentMaxOrb(UUID ownerUuid) {
+        if (!isNetworkReady(ownerUuid)) {
+            return 0;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return 0;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        return data.maxEssence;
+        return data.getMaxOrb();
+    }
+
+    @Deprecated
+    public static int getMaxEssence(String ownerName) {
+        return getMaxEssence(SoulNetworkIdentity.resolveNetworkKey(ownerName));
+    }
+
+    public static int getMaxEssence(UUID ownerUuid) {
+        if (!isNetworkReady(ownerUuid)) {
+            return 0;
+        }
+
+        MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (mcServer == null) {
+            return 0;
+        }
+
+        World world = mcServer.worldServers[0];
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
+
+        return data.getMaxEssence();
     }
 
     /**
@@ -92,28 +240,45 @@ public class SoulNetworkHandler {
      */
     @Deprecated
     public static void setMaxOrbToMax(String ownerName, int maxOrb) {
+        setMaxOrbToMax(SoulNetworkIdentity.resolveNetworkKey(ownerName), maxOrb);
+    }
+
+    public static void setMaxOrbToMax(UUID ownerUuid, int maxOrb) {
+        if (!isNetworkReady(ownerUuid)) {
+            return;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        data.maxOrb = Math.max(maxOrb, data.maxOrb);
+        data.setMaxOrb(Math.max(maxOrb, data.getMaxOrb()));
         data.markDirty();
     }
 
+    @Deprecated
     public static void setMaxEssenceToMax(String ownerName, int maxEssence) {
+        setMaxEssenceToMax(SoulNetworkIdentity.resolveNetworkKey(ownerName), maxEssence);
+    }
+
+    public static void setMaxEssenceToMax(UUID ownerUuid, int maxEssence) {
+        if (!isNetworkReady(ownerUuid)) {
+            return;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        data.maxEssence = Math.max(maxEssence, data.maxEssence);
+        data.setMaxEssence(Math.max(maxEssence, data.getMaxEssence()));
         data.markDirty();
     }
 
@@ -134,25 +299,29 @@ public class SoulNetworkHandler {
     }
 
     public static int syphonFromNetwork(ItemStack ist, int damageToBeDone) {
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = ist.getTagCompound().getString("ownerName");
-
-            return syphonFromNetwork(ownerName, damageToBeDone);
-        }
-        return 0;
+        return syphonFromNetwork(IBindable.resolveOwnerUuid(ist), damageToBeDone);
     }
 
+    @Deprecated
     public static int syphonFromNetwork(String ownerName, int damageToBeDone) {
+        return syphonFromNetwork(SoulNetworkIdentity.resolveNetworkKey(ownerName), damageToBeDone);
+    }
+
+    public static int syphonFromNetwork(UUID ownerUuid, int damageToBeDone) {
+        if (damageToBeDone < 0 || !isNetworkReady(ownerUuid)) {
+            return 0;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null || mcServer.worldServers.length == 0) {
             return 0;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        if (data.currentEssence >= damageToBeDone) {
-            data.currentEssence -= damageToBeDone;
+        if (data.getCurrentEssence() >= damageToBeDone) {
+            data.setCurrentEssence(data.getCurrentEssence() - damageToBeDone);
             data.markDirty();
             return damageToBeDone;
         }
@@ -170,37 +339,45 @@ public class SoulNetworkHandler {
      * @return True if the action should be executed and false if it should not. Always returns false if client-sided.
      */
     public static boolean syphonAndDamageFromNetwork(ItemStack ist, EntityPlayer player, int drain) {
-        if (player.worldObj.isRemote) {
+        if (player.worldObj.isRemote || drain < 0) {
             return false;
         }
 
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = ist.getTagCompound().getString("ownerName");
+        UUID ownerUuid = IBindable.migrateOwner(ist);
 
-            ItemDrainNetworkEvent event = new ItemDrainNetworkEvent(player, ownerName, ist, drain);
-
-            if (MinecraftForge.EVENT_BUS.post(event)) {
-                return false;
-            }
-
-            int drainAmount = syphonFromNetwork(event.ownerNetwork, event.drainAmount);
-            if (drainAmount == 0 || event.shouldDamage) {
-                hurtPlayer(player, event.damageAmount);
-            }
-
-            return (event.getResult() != Event.Result.DENY); // The event has been told to prevent the action but allow
-                                                             // all repercussions of
-            // using the item.
+        if (!isNetworkReady(ownerUuid)) {
+            return false;
         }
 
-        int amount = SoulNetworkHandler.syphonFromNetwork(ist, drain);
+        ItemDrainNetworkEvent event = new ItemDrainNetworkEvent(player, ownerUuid, ist, drain);
 
-        hurtPlayer(player, drain - amount);
+        if (MinecraftForge.EVENT_BUS.post(event)) {
+            return false;
+        }
+        event.ownerUuid = SoulNetworkIdentity.resolveEventOwner(ownerUuid, event.ownerUuid, event.ownerNetwork);
+        if (!isNetworkReady(event.ownerUuid) || event.drainAmount < 0) {
+            return false;
+        }
 
-        return true;
+        int drainAmount = syphonFromNetwork(event.ownerUuid, event.drainAmount);
+
+        if (drainAmount == 0 || event.shouldDamage) {
+            hurtPlayer(player, event.damageAmount);
+        }
+
+        return event.getResult() != Event.Result.DENY;
     }
 
+    @Deprecated
     public static boolean syphonAndDamageFromNetwork(String ownerName, EntityPlayer player, int damageToBeDone) {
+        return syphonAndDamageFromNetwork(SoulNetworkIdentity.resolveNetworkKey(ownerName), player, damageToBeDone);
+    }
+
+    public static boolean syphonAndDamageFromNetwork(UUID ownerUuid, EntityPlayer player, int damageToBeDone) {
+        if (damageToBeDone < 0 || !isNetworkReady(ownerUuid)) {
+            return false;
+        }
+
         if (player.worldObj.isRemote) {
             return false;
         }
@@ -214,7 +391,7 @@ public class SoulNetworkHandler {
                 0.5F,
                 2.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.8F);
 
-        int amount = SoulNetworkHandler.syphonFromNetwork(ownerName, damageToBeDone);
+        int amount = SoulNetworkHandler.syphonFromNetwork(ownerUuid, damageToBeDone);
 
         hurtPlayer(player, damageToBeDone - amount);
 
@@ -222,49 +399,70 @@ public class SoulNetworkHandler {
     }
 
     public static boolean canSyphonFromOnlyNetwork(ItemStack ist, int damageToBeDone) {
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = ist.getTagCompound().getString("ownerName");
-
-            return canSyphonFromOnlyNetwork(ownerName, damageToBeDone);
-        }
-
-        return false;
+        return canSyphonFromOnlyNetwork(IBindable.resolveOwnerUuid(ist), damageToBeDone);
     }
 
+    @Deprecated
     public static boolean canSyphonFromOnlyNetwork(String ownerName, int damageToBeDone) {
+        return canSyphonFromOnlyNetwork(SoulNetworkIdentity.resolveNetworkKey(ownerName), damageToBeDone);
+    }
+
+    public static boolean canSyphonFromOnlyNetwork(UUID ownerUuid, int damageToBeDone) {
+        if (damageToBeDone < 0 || !isNetworkReady(ownerUuid)) {
+            return false;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return false;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        return data.currentEssence >= damageToBeDone;
+        return data.getCurrentEssence() >= damageToBeDone;
     }
 
+    @Deprecated
     public static int getCurrentEssence(String ownerName) {
+        return getCurrentEssence(SoulNetworkIdentity.resolveNetworkKey(ownerName));
+    }
+
+    public static int getCurrentEssence(UUID ownerUuid) {
+        if (!isNetworkReady(ownerUuid)) {
+            return 0;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return 0;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        return data.currentEssence;
+        return data.getCurrentEssence();
     }
 
+    @Deprecated
     public static void setCurrentEssence(String ownerName, int essence) {
+        setCurrentEssence(SoulNetworkIdentity.resolveNetworkKey(ownerName), essence);
+    }
+
+    public static void setCurrentEssence(UUID ownerUuid, int essence) {
+        if (!isNetworkReady(ownerUuid)) {
+            return;
+        }
+
         MinecraftServer mcServer = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (mcServer == null) {
             return;
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, ownerName);
+        LifeEssenceNetwork data = getNetwork(world, ownerUuid);
 
-        data.currentEssence = essence;
+        data.setCurrentEssence(essence);
         data.markDirty();
     }
 
@@ -273,10 +471,19 @@ public class SoulNetworkHandler {
      *
      * @return amount added to the network
      */
+    @Deprecated
     public static int addCurrentEssenceToMaximum(String ownerName, int addedEssence, int maximum) {
-        AddToNetworkEvent event = new AddToNetworkEvent(ownerName, addedEssence, maximum);
+        return addCurrentEssenceToMaximum(SoulNetworkIdentity.resolveNetworkKey(ownerName), addedEssence, maximum);
+    }
 
-        if (MinecraftForge.EVENT_BUS.post(event)) {
+    public static int addCurrentEssenceToMaximum(UUID ownerUuid, int addedEssence, int maximum) {
+        if (addedEssence < 0 || maximum < 0 || !isNetworkReady(ownerUuid)) {
+            return 0;
+        }
+
+        AddToNetworkEvent event = new AddToNetworkEvent(ownerUuid, addedEssence, maximum);
+
+        if (MinecraftForge.EVENT_BUS.post(event) || event.getResult() == Result.DENY) {
             return 0;
         }
 
@@ -286,20 +493,22 @@ public class SoulNetworkHandler {
         }
 
         World world = mcServer.worldServers[0];
-        LifeEssenceNetwork data = getNetwork(world, event.ownerNetwork);
+        event.ownerUuid = SoulNetworkIdentity.resolveEventOwner(ownerUuid, event.ownerUuid, event.ownerNetwork);
+        if (event.addedAmount < 0 || event.maximum < 0 || !isNetworkReady(event.ownerUuid)) {
+            return 0;
+        }
 
-        int currEss = data.currentEssence;
+        LifeEssenceNetwork data = getNetwork(world, event.ownerUuid);
+
+        int currEss = data.getCurrentEssence();
 
         if (currEss >= event.maximum) {
             return 0;
         }
 
         int newEss = (int) Math.min(Integer.MAX_VALUE, Math.min(event.maximum, (long) currEss + event.addedAmount));
-        if (event.getResult() != Event.Result.DENY) {
-            data.currentEssence = newEss;
-            data.markDirty();
-        }
-
+        data.setCurrentEssence(newEss);
+        data.markDirty();
         return newEss - currEss;
     }
 
@@ -341,26 +550,58 @@ public class SoulNetworkHandler {
     }
 
     public static boolean checkAndSetItemPlayer(ItemStack item, EntityPlayer player) {
-        if (item.getItem() instanceof IBloodOrb orb) {
-            String currentOwner = item.hasTagCompound() ? item.getTagCompound().getString("ownerName") : "";
-            String thisPlayer = getUsername(player);
-            if (currentOwner.isEmpty() || currentOwner.equals(thisPlayer)) {
-                setMaxEssenceToMax(thisPlayer, orb.getMaxEssence());
-            }
+        if (player.worldObj.isRemote) {
+            return IBindable.hasOwner(item);
         }
 
-        if (item.hasTagCompound() && !item.getTagCompound().getString("ownerName").isEmpty()) return true;
+        UUID playerUuid = SoulNetworkIdentity.getPlayerUuid(player);
 
-        ItemBindEvent event = new ItemBindEvent(player, SoulNetworkHandler.getUsername(player), item);
+        if (IBindable.hasOwner(item)) {
+            UUID ownerUuid = IBindable.migrateOwner(item);
 
-        if (!MinecraftForge.EVENT_BUS.post(event)) {
-            if (!item.hasTagCompound()) {
-                item.setTagCompound(new NBTTagCompound());
+            if (!isNetworkReady(ownerUuid)) {
+                return false;
             }
-            item.getTagCompound().setString("ownerName", event.key);
+
+            if (ownerUuid.equals(playerUuid)) {
+                String displayName = player.getGameProfile().getName();
+
+                if (displayName != null && !displayName.isEmpty()) {
+                    IBindable.getTag(item).setString("ownerDisplayName", displayName);
+                }
+
+                if (item.getItem() instanceof IBloodOrb orb) {
+                    setMaxEssenceToMax(ownerUuid, orb.getMaxEssence());
+                }
+            }
+
             return true;
         }
-        return false;
+
+        if (!isNetworkReady(playerUuid)) {
+            return false;
+        }
+
+        ItemBindEvent event = new ItemBindEvent(player, playerUuid, item);
+
+        if (MinecraftForge.EVENT_BUS.post(event)) {
+            return false;
+        }
+        event.ownerUuid = SoulNetworkIdentity.resolveEventOwner(playerUuid, event.ownerUuid, event.key);
+        if (!isNetworkReady(event.ownerUuid)) {
+            return false;
+        }
+
+        EntityPlayer owner = getPlayerForUuid(event.ownerUuid);
+        String displayName = owner == null ? "" : owner.getGameProfile().getName();
+
+        IBindable.setItemOwner(item, event.ownerUuid, displayName);
+
+        if (playerUuid.equals(event.ownerUuid) && item.getItem() instanceof IBloodOrb orb) {
+            setMaxEssenceToMax(event.ownerUuid, orb.getMaxEssence());
+        }
+
+        return true;
     }
 
     @Deprecated
@@ -380,29 +621,41 @@ public class SoulNetworkHandler {
         return mcServer.getConfigurationManager().func_152612_a(str);
     }
 
+    public static EntityPlayer getPlayerForUuid(UUID ownerUuid) {
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+
+        if (!isServerThread() || ownerUuid == null || server == null || server.getConfigurationManager() == null) {
+            return null;
+        }
+
+        for (Object entry : server.getConfigurationManager().playerEntityList) {
+            if (entry instanceof EntityPlayer player && ownerUuid.equals(SoulNetworkIdentity.getPlayerUuid(player))) {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
+    public static void causeNauseaToPlayer(UUID ownerUuid) {
+        EntityPlayer player = getPlayerForUuid(ownerUuid);
+
+        if (player != null) {
+            player.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+        }
+    }
+
     public static void causeNauseaToPlayer(ItemStack stack) {
-        if (stack.getTagCompound() != null && !(stack.getTagCompound().getString("ownerName").isEmpty())) {
-            String ownerName = stack.getTagCompound().getString("ownerName");
-
-            SoulNetworkHandler.causeNauseaToPlayer(ownerName);
-        }
+        causeNauseaToPlayer(IBindable.resolveOwnerUuid(stack));
     }
 
+    @Deprecated
     public static void causeNauseaToPlayer(String ownerName) {
-        EntityPlayer entityOwner = SoulNetworkHandler.getPlayerForUsername(ownerName);
-
-        if (entityOwner == null) {
-            return;
-        }
-
-        entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+        causeNauseaToPlayer(SoulNetworkIdentity.resolveNetworkKey(ownerName));
     }
 
+    @Deprecated
     public static String getOwnerName(ItemStack item) {
-        if (item.getTagCompound() == null) {
-            item.setTagCompound(new NBTTagCompound());
-        }
-
-        return item.getTagCompound().getString("ownerName");
+        return IBindable.getOwnerName(item);
     }
 }

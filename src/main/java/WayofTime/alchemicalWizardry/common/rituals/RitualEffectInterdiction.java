@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
@@ -15,6 +16,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectInterdiction extends RitualEffect {
@@ -24,7 +26,10 @@ public class RitualEffectInterdiction extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
 
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
@@ -58,7 +63,7 @@ public class RitualEffectInterdiction extends RitualEffect {
             entityLiving.motionZ = 0.1 * zDif;
 
             if (hasMagicales && entityLiving instanceof EntityPlayer player
-                    && !SpellHelper.getUsername(player).equals(owner)) {
+                    && !owner.equals(SoulNetworkIdentity.getPlayerUuid(player))) {
                 SpellHelper.setPlayerSpeedFromServer(player, 0.1 * xDif, 0.1 * yDif, 0.1 * zDif);
                 playerFlag = true;
             }

@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.commands.sub;
 
 import java.util.Locale;
+import java.util.UUID;
 
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
@@ -10,6 +11,7 @@ import net.minecraft.util.StatCollector;
 
 import WayofTime.alchemicalWizardry.api.command.SubCommandBase;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 
 public class SubCommandNetwork extends SubCommandBase {
 
@@ -41,14 +43,17 @@ public class SubCommandNetwork extends SubCommandBase {
             if (args[0].equalsIgnoreCase("help")) return;
 
             String givenName = commandSender.getCommandSenderName();
-            EntityPlayer player = getPlayer(commandSender, givenName);
-
             if (args.length > 1) {
                 givenName = args[1];
-                player = getPlayer(commandSender, givenName);
             }
 
             boolean displayHelp = isBounded(0, 2, args.length);
+            EntityPlayer player = displayHelp ? null : getPlayer(commandSender, givenName);
+            UUID ownerUuid = player == null ? null : SoulNetworkIdentity.getPlayerUuid(player);
+            if (!displayHelp && !SoulNetworkHandler.isNetworkReady(ownerUuid)) {
+                displayErrorString(commandSender, "commands.bmuuid.unresolved");
+                return;
+            }
 
             try {
                 switch (ValidCommands.valueOf(args[0].toUpperCase(Locale.ENGLISH))) {
@@ -61,7 +66,7 @@ public class SubCommandNetwork extends SubCommandBase {
                         if (args.length == 3) {
                             if (isInteger(args[2])) {
                                 int amount = Integer.parseInt(args[2]);
-                                SoulNetworkHandler.syphonAndDamageFromNetwork(givenName, player, amount);
+                                SoulNetworkHandler.syphonAndDamageFromNetwork(ownerUuid, player, amount);
                                 displaySuccessString(
                                         commandSender,
                                         "commands.network.syphon.success",
@@ -84,8 +89,8 @@ public class SubCommandNetwork extends SubCommandBase {
                         if (args.length == 3) {
                             if (isInteger(args[2])) {
                                 int amount = Integer.parseInt(args[2]);
-                                int maxEssence = SoulNetworkHandler.getMaxEssence(givenName);
-                                SoulNetworkHandler.addCurrentEssenceToMaximum(givenName, amount, maxEssence);
+                                int maxEssence = SoulNetworkHandler.getMaxEssence(ownerUuid);
+                                SoulNetworkHandler.addCurrentEssenceToMaximum(ownerUuid, amount, maxEssence);
                                 displaySuccessString(commandSender, "commands.network.add.success", amount, givenName);
                             } else {
                                 displayErrorString(commandSender, "commands.error.arg.invalid");
@@ -104,7 +109,7 @@ public class SubCommandNetwork extends SubCommandBase {
                         if (args.length == 3) {
                             if (isInteger(args[2])) {
                                 int amount = Integer.parseInt(args[2]);
-                                SoulNetworkHandler.setCurrentEssence(givenName, amount);
+                                SoulNetworkHandler.setCurrentEssence(ownerUuid, amount);
                                 displaySuccessString(commandSender, "commands.network.set.success", givenName, amount);
                             } else {
                                 displayErrorString(commandSender, "commands.error.arg.invalid");
@@ -123,7 +128,7 @@ public class SubCommandNetwork extends SubCommandBase {
                         if (args.length > 1) commandSender.addChatMessage(
                                 new ChatComponentText(
                                         StatCollector.translateToLocal("message.divinationsigil.currentessence") + " "
-                                                + SoulNetworkHandler.getCurrentEssence(givenName)
+                                                + SoulNetworkHandler.getCurrentEssence(ownerUuid)
                                                 + "LP"));
 
                     }
@@ -134,7 +139,7 @@ public class SubCommandNetwork extends SubCommandBase {
                         }
 
                         if (args.length > 1) {
-                            SoulNetworkHandler.setCurrentEssence(givenName, Integer.MAX_VALUE);
+                            SoulNetworkHandler.setCurrentEssence(ownerUuid, Integer.MAX_VALUE);
                             displaySuccessString(commandSender, "commands.network.fill.success", givenName);
                         }
 
@@ -146,8 +151,8 @@ public class SubCommandNetwork extends SubCommandBase {
                         }
 
                         if (args.length > 1) {
-                            int maxEssence = SoulNetworkHandler.getMaxEssence(givenName);
-                            SoulNetworkHandler.setCurrentEssence(givenName, maxEssence);
+                            int maxEssence = SoulNetworkHandler.getMaxEssence(ownerUuid);
+                            SoulNetworkHandler.setCurrentEssence(ownerUuid, maxEssence);
                             displaySuccessString(commandSender, "commands.network.cap.success", givenName);
                         }
 
@@ -177,7 +182,7 @@ public class SubCommandNetwork extends SubCommandBase {
 
     private static boolean isInteger(String s) {
         try {
-            Integer.parseInt(s);
+            if (Integer.parseInt(s) < 0) return false;
         } catch (NumberFormatException | NullPointerException e) {
             return false;
         }

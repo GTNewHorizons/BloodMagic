@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -29,11 +30,13 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentContainerInfo;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentStack;
 import WayofTime.alchemicalWizardry.api.event.RitualActivatedEvent;
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.LocalRitualStorage;
 import WayofTime.alchemicalWizardry.api.rituals.RitualBreakMethod;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.compat.BloodMagicWailaPlugin;
 import WayofTime.alchemicalWizardry.compat.IBloodMagicWailaProvider;
@@ -46,6 +49,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
     private String currentRitualString;
     private boolean isActive;
     private String owner;
+    private String ownerUuidTag = "";
     private int cooldown;
     private int var1;
     private int direction;
@@ -115,6 +119,11 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         super.readFromNBT(tag);
         isActive = tag.getBoolean("isActive");
         owner = tag.getString("owner");
+        ownerUuidTag = tag.hasKey("ownerUUID") ? tag.getString("ownerUUID") : "";
+
+        if (tag.hasKey("ownerUUID") && ownerUuidTag.isEmpty()) {
+            ownerUuidTag = "invalid";
+        }
         cooldown = tag.getInteger("cooldown");
         var1 = tag.getInteger("var1");
         direction = tag.getInteger("direction");
@@ -159,6 +168,12 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         super.writeToNBT(tag);
         tag.setBoolean("isActive", isActive);
         tag.setString("owner", owner);
+
+        if (!ownerUuidTag.isEmpty()) {
+            tag.setString("ownerUUID", ownerUuidTag);
+        } else {
+            tag.removeTag("ownerUUID");
+        }
         tag.setInteger("cooldown", cooldown);
         tag.setInteger("var1", var1);
         tag.setInteger("direction", direction);
@@ -199,8 +214,16 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         }
     }
 
+    @Deprecated
     public void activateRitual(World world, int crystalLevel, ItemStack activationCrystal, EntityPlayer player,
             String crystalOwner) {
+        UUID uuid = SoulNetworkIdentity.resolveNetworkKey(crystalOwner);
+        if (!world.isRemote && uuid != null && uuid.equals(IBindable.resolveOwnerUuid(activationCrystal))) {
+            activateRitual(world, crystalLevel, activationCrystal, player);
+        }
+    }
+
+    public void activateRitual(World world, int crystalLevel, ItemStack activationCrystal, EntityPlayer player) {
         if (world.isRemote) {
             return;
         }
@@ -213,9 +236,16 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         }
 
         // TODO
+        UUID crystalOwnerUuid = IBindable.migrateOwner(activationCrystal);
+
+        if (!SoulNetworkHandler.isNetworkReady(crystalOwnerUuid)) {
+            player.addChatMessage(new ChatComponentTranslation("commands.bmuuid.unresolved"));
+            return;
+        }
+
         RitualActivatedEvent event = new RitualActivatedEvent(
                 this,
-                crystalOwner,
+                crystalOwnerUuid,
                 testRitual,
                 player,
                 activationCrystal,
@@ -228,7 +258,12 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
 
         int eventCrystalTier = event.crystalTier;
         String eventRitualKey = event.ritualKey;
-        String eventOwnerKey = event.ownerKey;
+        UUID eventOwnerUuid = SoulNetworkIdentity.resolveEventOwner(crystalOwnerUuid, event.ownerUuid, event.ownerKey);
+
+        if (!SoulNetworkHandler.isNetworkReady(eventOwnerUuid)) {
+            player.addChatMessage(new ChatComponentTranslation("commands.bmuuid.unresolved"));
+            return;
+        }
 
         boolean testLevel = Rituals.canCrystalActivate(eventRitualKey, eventCrystalTier);
 
@@ -238,7 +273,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
             return;
         }
 
-        int currentEssence = SoulNetworkHandler.getCurrentEssence(eventOwnerKey);
+        int currentEssence = SoulNetworkHandler.getCurrentEssence(eventOwnerUuid);
 
         if (currentEssence < Rituals.getCostForActivation(testRitual)) {
             player.addChatMessage(new ChatComponentTranslation("message.masterstone.youfeelapull"));
@@ -253,7 +288,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
                 return;
             } else {
                 int drain = SoulNetworkHandler
-                        .syphonFromNetwork(eventOwnerKey, Rituals.getCostForActivation(testRitual));
+                        .syphonFromNetwork(eventOwnerUuid, Rituals.getCostForActivation(testRitual));
 
                 if (drain > 0) {
                     player.addChatMessage(new ChatComponentTranslation("message.masterstone.energyflows"));
@@ -282,7 +317,12 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         if (!this.currentRitualString.isEmpty()) {
             Rituals.onRitualBroken(this, this.currentRitualString, RitualBreakMethod.ACTIVATE);
         }
-        this.setOwner(eventOwnerKey);
+        EntityPlayer eventOwner = SoulNetworkHandler.getPlayerForUuid(eventOwnerUuid);
+        String displayName = eventOwner != null ? eventOwner.getGameProfile().getName()
+                : eventOwnerUuid.equals(crystalOwnerUuid) ? IBindable.getOwnerDisplayName(activationCrystal)
+                        : eventOwnerUuid.toString();
+
+        this.setOwner(eventOwnerUuid, displayName);
         cooldown = Rituals.getInitialCooldown(testRitual);
         var1 = 0;
         currentRitualString = testRitual;
@@ -296,8 +336,43 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
     }
 
+    @Deprecated
     public void setOwner(String owner) {
-        this.owner = owner;
+        UUID uuid = SoulNetworkIdentity.resolveNetworkKey(owner);
+        if (SoulNetworkHandler.isNetworkReady(uuid)) {
+            setOwner(uuid, SoulNetworkIdentity.parseNetworkUuid(owner) == null ? owner : "");
+        }
+    }
+
+    public void setOwner(UUID ownerUuid, String displayName) {
+        this.ownerUuidTag = java.util.Objects.requireNonNull(ownerUuid).toString();
+        this.owner = displayName == null ? "" : displayName;
+        markDirty();
+    }
+
+    @Override
+    public UUID getOwnerUuid() {
+        if (!ownerUuidTag.isEmpty()) {
+            try {
+                UUID uuid = UUID.fromString(ownerUuidTag);
+                return uuid.toString().equals(ownerUuidTag) ? uuid : null;
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        if (worldObj == null || worldObj.isRemote || owner.isEmpty()) {
+            return null;
+        }
+
+        UUID uuid = SoulNetworkIdentity.resolveLegacyOwner(owner);
+
+        if (SoulNetworkHandler.isNetworkReady(uuid)) {
+            ownerUuidTag = uuid.toString();
+            markDirty();
+        }
+
+        return uuid;
     }
 
     public void useOnRitualBroken() {
@@ -350,6 +425,15 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
             }
         }
 
+        if (!SoulNetworkHandler.isNetworkReady(getOwnerUuid())) {
+            if (isRunning) {
+                isRunning = false;
+                markDirty();
+                worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+            }
+            return;
+        }
+
         if (worldObj.getBlockPowerInput(xCoord, yCoord, zCoord) > 0) {
             if (isRunning) {
                 Rituals.onRitualBroken(this, this.currentRitualString, RitualBreakMethod.REDSTONE);
@@ -361,6 +445,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         } else {
             if (!isRunning) {
                 isRunning = true;
+                markDirty();
                 worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
             }
         }
@@ -666,7 +751,9 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
         }
 
         currenttip.add(
-                StatCollector.translateToLocal("tooltip.waila." + (tag.getBoolean("active") ? "active" : "notActive")));
+                StatCollector.translateToLocal(
+                        "tooltip.waila." + (tag.getBoolean("ownershipPaused") ? "ownershipPaused"
+                                : tag.getBoolean("active") ? "active" : "notActive")));
         if (tag.hasKey("currentRitualId")) {
             currenttip.add(
                     StatCollector.translateToLocal("tooltip.waila.ritualString")
@@ -685,5 +772,6 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone, IBl
             tag.setString("currentRitualId", getCurrentRitual());
         }
         tag.setBoolean("active", isActive);
+        tag.setBoolean("ownershipPaused", isActive && !SoulNetworkHandler.isNetworkReady(getOwnerUuid()));
     }
 }

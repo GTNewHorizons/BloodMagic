@@ -9,8 +9,9 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 
 import WayofTime.alchemicalWizardry.ModItems;
+import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.items.LavaCrystal;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.IFuelHandler;
 
@@ -45,7 +46,7 @@ public class AlchemicalWizardryFuelHandler implements IFuelHandler {
                     return 0;
                 }
 
-                EntityPlayer owner = SpellHelper.getPlayerForUsername(tag.getString("ownerName"));
+                EntityPlayer owner = SoulNetworkHandler.getPlayerForUuid(IBindable.resolveOwnerUuid(fuel));
 
                 if (owner == null) {
                     return 0;

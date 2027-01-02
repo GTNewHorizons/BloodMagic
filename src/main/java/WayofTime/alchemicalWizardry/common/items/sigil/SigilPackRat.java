@@ -86,6 +86,8 @@ public class SigilPackRat extends EnergyItems implements IHolding, ArmourUpgrade
             return;
         }
 
+        checkPassiveDrain(item, world, player);
+
         if (IBindable.isActive(item)) {
             ItemStack stack = CompressionRegistry.compressInventory(player.inventory.mainInventory, world);
             if (stack != null) {
@@ -93,8 +95,6 @@ public class SigilPackRat extends EnergyItems implements IHolding, ArmourUpgrade
                 world.spawnEntityInWorld(entityItem);
             }
         }
-
-        checkPassiveDrain(item, world, player);
     }
 
     @Override

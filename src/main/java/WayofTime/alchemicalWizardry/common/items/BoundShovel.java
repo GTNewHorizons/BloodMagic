@@ -171,6 +171,11 @@ public class BoundShovel extends ItemSpade implements IBindable {
     }
 
     @Override
+    public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
+        return !player.worldObj.isRemote && !IBindable.isOwnerReady(stack);
+    }
+
+    @Override
     public boolean onBlockDestroyed(ItemStack item, World world, Block block, int x, int y, int z,
             EntityLivingBase user) {
         return true;
@@ -203,7 +208,7 @@ public class BoundShovel extends ItemSpade implements IBindable {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, EntityPlayer player, Entity entity) {
-        return !IBindable.isActive(stack);
+        return !IBindable.isActive(stack) || (!player.worldObj.isRemote && !IBindable.isOwnerReady(stack));
     }
 
     @Override

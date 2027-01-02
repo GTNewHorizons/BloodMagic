@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
@@ -14,24 +15,26 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.LifeEssenceNetwork;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectApiaryOverclock extends RitualEffect {
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone) {
-        String owner = ritualStone.getOwner();
+        UUID owner = ritualStone.getOwnerUuid();
+        if (!SoulNetworkHandler.isNetworkReady(owner)) {
+            return;
+        }
         World worldSave = MinecraftServer.getServer().worldServers[0];
         LifeEssenceNetwork data = SoulNetworkHandler.getNetwork(worldSave, owner);
 
-        int currentEssence = data.currentEssence;
+        int currentEssence = data.getCurrentEssence();
         World world = ritualStone.getWorld();
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
         if (currentEssence < this.getCostPerRefresh()) {
-            EntityPlayer entityOwner = SpellHelper.getPlayerForUsername(owner);
+            EntityPlayer entityOwner = SoulNetworkHandler.getPlayerForUuid(owner);
 
             if (entityOwner == null) {
                 return;

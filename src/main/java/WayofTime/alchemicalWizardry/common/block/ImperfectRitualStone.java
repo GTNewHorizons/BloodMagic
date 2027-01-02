@@ -12,6 +12,8 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -37,6 +39,10 @@ public class ImperfectRitualStone extends Block {
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float xOff,
             float yOff, float zOff) {
         if (SpellHelper.isFakePlayer(player)) {
+            return false;
+        }
+        if (!world.isRemote && !player.capabilities.isCreativeMode
+                && !SoulNetworkHandler.isNetworkReady(SoulNetworkIdentity.getPlayerUuid(player))) {
             return false;
         }
         {

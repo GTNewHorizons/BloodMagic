@@ -1,5 +1,8 @@
 package WayofTime.alchemicalWizardry.api.event;
 
+import java.util.UUID;
+
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkIdentity;
 import cpw.mods.fml.common.eventhandler.Cancelable;
 import cpw.mods.fml.common.eventhandler.Event;
 
@@ -7,6 +10,12 @@ import cpw.mods.fml.common.eventhandler.Event;
 public class AddToNetworkEvent extends Event {
 
     public String ownerNetwork;
+    public UUID ownerUuid;
+
+    public UUID getOwnerUuid() {
+        return ownerUuid;
+    }
+
     public int addedAmount;
     public int maximum;
 
@@ -21,6 +30,15 @@ public class AddToNetworkEvent extends Event {
     public AddToNetworkEvent(String ownerNetwork, int addedAmount, int maximum) {
         super();
         this.ownerNetwork = ownerNetwork;
+        this.ownerUuid = SoulNetworkIdentity.resolveNetworkKey(ownerNetwork);
+        this.addedAmount = addedAmount;
+        this.maximum = maximum;
+    }
+
+    public AddToNetworkEvent(UUID ownerUuid, int addedAmount, int maximum) {
+        super();
+        this.ownerUuid = java.util.Objects.requireNonNull(ownerUuid);
+        this.ownerNetwork = ownerUuid.toString();
         this.addedAmount = addedAmount;
         this.maximum = maximum;
     }
